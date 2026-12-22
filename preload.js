@@ -1,0 +1,46 @@
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+
+const on = ch => cb => ipcRenderer.on(ch, (_e, data) => cb(data));
+
+contextBridge.exposeInMainWorld('foxiper', {
+  // card window
+  onHover: on('fairy:hover'),
+  onSay: on('fairy:say'),
+  onBusy: on('fairy:busy'),
+  onChat: on('fairy:chat'),
+  onCovered: on('fairy:covered'),
+  getCovered: () => ipcRenderer.invoke('fairy:covered'),
+  onScale: on('fairy:scale'),
+  getScale: () => ipcRenderer.invoke('fairy:getScale'),
+  click: () => ipcRenderer.send('fairy:click'),
+  menu: () => ipcRenderer.send('fairy:menu'),
+  // chat window
+  send: (text, opts) => ipcRenderer.invoke('chat:send', text, opts),
+  superCheck: () => ipcRenderer.invoke('super:check'),
+  superStop: () => ipcRenderer.invoke('super:stop'),
+  onProgress: on('chat:progress'),
+  onDelta: on('chat:delta'),
+  onSystem: on('chat:system'),
+  onOpenSettings: on('chat:settings'),
+  history: () => ipcRenderer.invoke('chat:history'),
+  feed: () => ipcRenderer.invoke('feed:get'),
+  clearFeed: id => ipcRenderer.invoke('feed:clear', id),
+  onFeedUpdated: on('feed:updated'),
+  runInsights: () => ipcRenderer.invoke('insights:run'),
+  openInsights: () => ipcRenderer.invoke('insights:open'),
+  copy: text => ipcRenderer.invoke('clip:copy', text),
+  clear: () => ipcRenderer.invoke('chat:clear'),
+  getConfig: () => ipcRenderer.invoke('cfg:get'),
+  saveConfig: cfg => ipcRenderer.invoke('cfg:save', cfg),
+  listModels: cfg => ipcRenderer.invoke('models:list', cfg),
+  memory: () => ipcRenderer.invoke('mem:get'),
+  forget: id => ipcRenderer.invoke('mem:delete', id),
+  status: () => ipcRenderer.invoke('status:get'),
+  close: () => ipcRenderer.send('chat:close'),
+  minimize: () => ipcRenderer.send('chat:minimize'),
+  pathFor: file => webUtils.getPathForFile(file),
+  attach: p => ipcRenderer.invoke('file:attach', p),
+  detach: () => ipcRenderer.invoke('file:detach'),
+  currentFile: () => ipcRenderer.invoke('file:current'),
+  onAttached: on('chat:attached'),
+});

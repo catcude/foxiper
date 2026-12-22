@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  html, body { margin: 0; overflow: hidden; background: transparent; user-select: none; }
+  #stage { position: relative; }
+  /* The clips are cut-outs with soft edges (animated WebP), so she stands straight on the desktop. */
+  #card { position: absolute; cursor: pointer; filter: drop-shadow(0 0 6px #ff7a1a44); transition: filter .2s ease; }
+  #card.busy { filter: drop-shadow(0 0 12px #5fe3e0cc); }
+  #card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; pointer-events: none; }
+  #card img[hidden] { display: none; }
+  #grip { position: absolute; left: 50%; top: 2px; width: 44px; height: 12px; margin-left: -22px; -webkit-app-region: drag; cursor: grab; z-index: 2;
+          border-radius: 6px; background: #0007; display: flex; justify-content: center; align-items: center; }
+  #grip::after { content: "• • •"; color: #ffffffaa; font-size: 8px; letter-spacing: 2px; line-height: 10px; }
+  #bubble {
+    position: absolute; left: 50%; top: 4px; transform: translateX(-50%) scale(.6); transform-origin: 50% 100%;
+    max-width: 260px; width: max-content; padding: 6px 11px; border-radius: 14px;
+    background: #fff6ea; color: #3a2410; font: 600 13px/1.3 -apple-system, "Segoe UI", system-ui, sans-serif;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .4); opacity: 0; pointer-events: none;
+    transition: opacity .18s ease, transform .22s cubic-bezier(.3, 1.6, .5, 1);
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-align: center;
+  }
+  #bubble.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  #bubble.dots span { display: inline-block; animation: dot 1s infinite; }
+  #bubble.dots span:nth-child(2) { animation-delay: .15s } #bubble.dots span:nth-child(3) { animation-delay: .3s }
+  @keyframes dot { 0%,100% { transform: translateY(0) } 40% { transform: translateY(-3px) } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="card">
+    <img data-clip="stand" src="assets/animations/stand.webp" alt="">
+    <img data-clip="walk" src="assets/animations/walk.webp" alt="" hidden>
+    <img data-clip="thinking" src="assets/animations/thinking.webp" alt="" hidden>
+    <img data-clip="power-up" src="assets/animations/power-up.webp" alt="" hidden>
+    <img data-clip="still" src="assets/animations/still.png" alt="" hidden>
+    <img data-clip="roar" src="assets/animations/roar.webp" alt="" hidden>
+    <div id="grip" title="Drag to move her"></div>
+  </div>
+  <div id="bubble"></div>
+</div>
+<script>
+  // Layout: a strip on top for the speech bubble, the card below it. Keep in step with main.js.
+  const TOP = 72, PAD = 24, CLIP_W = 640, CLIP_H = 360, CLIP_MS = 3000;   // each clip is 30 frames of 100 ms
+  const api = window.foxiper;
+  const $ = id => document.getElementById(id);
+  const card = $('card'), bubble = $('bubble');
+  const imgs = Object.fromEntries([...card.querySelectorAll('img')].map(i => [i.dataset.clip, i]));
+
+  let hovering = false, busy = false, chatOpen = false, sayTimer = null, oneShot = null, shotTimer = null, current = '', idleTimer = null;
+  // covered: a program window is open, so her animation is off and she shows a still picture. Hellos and reminders still play.
+  let covered = false;
+
+  function layout(s) {
+    const w = Math.round(CLIP_W * s), h = Math.round(CLIP_H * s);
+    document.body.style.width = (w + PAD) + 'px'; document.body.style.height = (h + TOP) + 'px';
+    $('stage').style.width = (w + PAD) + 'px'; $('stage').style.height = (h + TOP) + 'px';
+    Object.assign(card.style, { left: PAD / 2 + 'px', top: TOP + 'px', width: w + 'px', height: h + 'px' });
+  }
+
+  // ---------------------------------------------------------------- clips
+  function show(name, restart) {
+    if (name === current && !restart) return;
+    for (const [n, img] of Object.entries(imgs)) img.hidden = n !== name;
+    if (restart) imgs[name].src = imgs[name].src.split('?')[0] + '?' + Date.now();     // starts the GIF from its first frame
+    current = name;
+  }
+  const base = () => covered ? 'still' : busy ? 'thinking' : 'stand';
+  function settle() { if (!oneShot) show(base()); }
+  // A clip that plays once, then she goes back to what she was doing.
+  function play(name) {
+    clearTimeout(shotTimer); oneShot = name; show(name, true);
+    shotTimer = setTimeout(() => { oneShot = null; settle(); }, CLIP_MS);
+  }
+  // Now and then she walks, for a bit of life. Only when nothing else is going on.
+  function wander() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => { if (!covered && !busy && !hovering && !chatOpen && !oneShot) play('walk'); wander(); }, 25000 + Math.random() * 30000);
+  }
+
+  // ---------------------------------------------------------------- speech bubble
+  function say(text, ms) {
+    clearTimeout(sayTimer);
+    bubble.classList.remove('dots'); bubble.textContent = text; bubble.classList.add('show');
+    if (ms) sayTimer = setTimeout(() => busy ? thinking() : hideBubble(), ms);
+  }
+  function thinking() { clearTimeout(sayTimer); bubble.innerHTML = '<span>•</span><span>•</span><span>•</span>'; bubble.classList.add('show', 'dots'); }
+  function hideBubble() { bubble.classList.remove('show'); }
+
+  api.onHover(d => {
+    hovering = d.on;
+    if (d.on) { say(d.text, 0); if (!covered) play('power-up'); }
+    else { clearTimeout(sayTimer); sayTimer = setTimeout(() => busy ? thinking() : hideBubble(), 900); }
+  });
+  api.onSay(d => { say(d.text, d.ms || 6000); play(d.clip || 'power-up'); });
+  api.onBusy(b => { busy = b; card.classList.toggle('busy', b); if (b && !hovering) thinking(); if (!b && bubble.classList.contains('dots')) hideBubble(); if (b) { clearTimeout(shotTimer); oneShot = null; } settle(); });
+  api.onChat(open => { chatOpen = open; });
+  api.onCovered(c => { covered = c; settle(); });
+  api.onScale(layout);
+  card.addEventListener('click', () => api.click());
+  window.addEventListener('contextmenu', e => { e.preventDefault(); api.menu(); });
+
+  (async () => { layout(await api.getScale()); covered = await api.getCovered(); show(base(), true); wander(); })();
+</script>
+</body>
+</html>

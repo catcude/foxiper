@@ -1,0 +1,18 @@
+{
+  "name": "foxiper",
+  "version": "0.1.0",
+  "description": "A desktop fox that fronts a personal assistant running on your local Qwen model.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test_commands.js && node test_paths.js && node test_daytime.js && node test_insights.js && node test_super.js"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0"
+  },
+  "dependencies": {
+    "docx": "^9.18.0",
+    "mammoth": "^1.8.0",
+    "pdf-parse": "^2.4.5"
+  }
+}
