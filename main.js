@@ -4,8 +4,11 @@ const os = require('os');
 const fs = require('fs');
 const { Assistant, parseReminder } = require('./assistant');
 const { readFileText, readFolder, findPath } = require('./files');
-const { watchWindows } = require('./desktopwatch');
 const { runSuper, codexAvailable, looksComplex, codexMissing } = require('./super');
+const { Brainstorm } = require('./brainstorm');
+const { VoiceTurnBuffer } = require('./voice-turn');
+const { openRealEstate } = require('./real-estate');
+const { spawn } = require('child_process');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 app.setName('Foxiper');
@@ -24,13 +27,35 @@ function applyScale(s) {
   return s;
 }
 
-let fairyWin, chatWin, tray, brain;
-let pos = { x: 0, y: 0 }, hovering = false, announceUntil = 0, quitting = false, covered = false, stopWatch = () => {};
+let fairyWin, chatWin, tray, brain, brainstorm;
+let voiceProc = null, voiceActiveUntil = 0, speechOutputCount = 0, voiceMutedUntil = 0, voiceResumeTimer = null;
+let clearPendingVoice = () => {};
+let voiceStatus = { state: 'starting' };
+let voiceStartTimer = null;
+let pos = { x: 0, y: 0 }, hovering = false, announceUntil = 0, quitting = false, covered = false, lastWalkAway = 0, walkMotion = null;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const workArea = () => screen.getDisplayNearestPoint({ x: Math.round(pos.x + W / 2), y: Math.round(pos.y + H / 2) }).workArea;
 const sendFairy = (ch, data) => { if (fairyWin && !fairyWin.isDestroyed()) fairyWin.webContents.send(ch, data); };
 const sendChat = (ch, data) => { if (chatWin && !chatWin.isDestroyed()) chatWin.webContents.send(ch, data); };
+function sendChatWhenReady(ch, data) {
+  const target = chatWin;
+  if (!target || target.isDestroyed()) return;
+  const deliver = () => { if (chatWin === target && !target.isDestroyed()) target.webContents.send(ch, data); };
+  if (target.webContents.isLoading()) target.webContents.once('did-finish-load', deliver);
+  else deliver();
+}
+function setVoiceStatus(status) {
+  if (voiceStatus.state === status.state && voiceStatus.message === status.message) return;
+  voiceStatus = status;
+  sendChat('chat:voice', status);
+}
+function updateCovered() {
+  // The fairy is a true desktop-level window, so normal app windows cover her naturally.
+  // Keep her animation alive in uncovered parts of the desktop.
+  covered = false;
+  sendFairy('fairy:covered', covered);
+}
 
 function greeting() {
   const n = brain.config.userName;
@@ -44,18 +69,40 @@ function announce(text, ms = 10000, clip = 'power-up') {
 }
 
 // ---------------------------------------------------------------- windows
-// She doesn't move on her own: hover is found by polling the cursor, since the transparent strip around the card
-// ignores the mouse until it is over the card.
+// Poll the global pointer: desktop-level windows do not receive mouse input on macOS.
+function walkAwayFrom(cursor, bounds) {
+  if (!fairyWin || fairyWin.isDestroyed()) return;
+  const wa = screen.getDisplayNearestPoint({ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }).workArea;
+  const cx = bounds.x + bounds.width / 2, cy = bounds.y + bounds.height / 2;
+  let dx = cx - cursor.x, dy = cy - cursor.y;
+  let length = Math.hypot(dx, dy);
+  if (length < 1) { dx = cx < wa.x + wa.width / 2 ? 1 : -1; dy = 0; length = 1; }
+  dx /= length; dy /= length;
+  const maxX = wa.x + wa.width - W, maxY = wa.y + wa.height - H;
+  let x = clamp(Math.round(bounds.x + dx * (W + 80)), wa.x, maxX);
+  let y = clamp(Math.round(bounds.y + dy * (H + 60)), wa.y, maxY);
+  if (x === bounds.x && y === bounds.y) {
+    x = clamp(Math.round(bounds.x - dx * (W + 80)), wa.x, maxX);
+    y = clamp(Math.round(bounds.y - dy * (H + 60)), wa.y, maxY);
+  }
+  walkMotion = { from: { x: bounds.x, y: bounds.y }, to: { x, y }, start: Date.now(), duration: 1250 };
+  lastWalkAway = Date.now();
+  sendFairy('fairy:walk-away');
+}
 function tick() {
   if (!fairyWin || fairyWin.isDestroyed()) return;
   const b = fairyWin.getBounds();
   pos = { x: b.x, y: b.y };                                     // she can be dragged
   const c = screen.getCursorScreenPoint();
-  const over = c.x >= b.x + HIT.x && c.x <= b.x + HIT.x + HIT.w && c.y >= b.y + HIT.y && c.y <= b.y + HIT.y + HIT.h;
-  if (over === hovering) return;
-  hovering = over;
-  fairyWin.setIgnoreMouseEvents(!over);
-  sendFairy('fairy:hover', over ? { on: true, text: greeting() } : { on: false });
+  if (walkMotion) {
+    const t = clamp((Date.now() - walkMotion.start) / walkMotion.duration, 0, 1);
+    const eased = t * t * (3 - 2 * t);
+    fairyWin.setPosition(Math.round(walkMotion.from.x + (walkMotion.to.x - walkMotion.from.x) * eased), Math.round(walkMotion.from.y + (walkMotion.to.y - walkMotion.from.y) * eased));
+    if (t >= 1) walkMotion = null;
+  }
+  const radius = 150;
+  const near = c.x >= b.x - radius && c.x <= b.x + b.width + radius && c.y >= b.y - radius && c.y <= b.y + b.height + radius;
+  if (near && Date.now() - lastWalkAway > 2400) walkAwayFrom(c, b);
 }
 
 function createFairy() {
@@ -67,12 +114,14 @@ function createFairy() {
     : { x: wa.x + wa.width - W - 20, y: wa.y + wa.height - H - 10 };
   fairyWin = new BrowserWindow({
     width: W, height: H, x: Math.round(pos.x), y: Math.round(pos.y),
+    type: process.platform === 'darwin' ? 'desktop' : undefined,
     transparent: true, frame: false, resizable: false, hasShadow: false,
-    skipTaskbar: true, alwaysOnTop: true, focusable: true, show: false,
+    // Keep her at the normal desktop layer. Open app windows should cover her.
+    skipTaskbar: true, alwaysOnTop: false, focusable: true, show: false,
     backgroundColor: '#00000000',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
-  fairyWin.setAlwaysOnTop(true, 'screen-saver');
+  fairyWin.setAlwaysOnTop(false);
   if (process.platform === 'darwin') fairyWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   fairyWin.setIgnoreMouseEvents(true);
   fairyWin.loadFile('fairy.html');
@@ -86,27 +135,28 @@ function createFairy() {
 
 function openChat(showSettings = false) {
   if (chatWin && !chatWin.isDestroyed()) {
+    const wa = workArea();
+    const cw = Math.round(wa.width / 3);
+    chatWin.setBounds({ x: wa.x + wa.width - cw, y: wa.y, width: cw, height: wa.height });
     chatWin.show(); chatWin.focus(); sendFairy('fairy:chat', true);
     if (showSettings) sendChat('chat:settings');
     return;
   }
   const wa = workArea();
-  const cw = 390, ch = clamp(wa.height - 40, 420, 580);
-  // above her if there is room, else beside her
-  let x = clamp(Math.round(pos.x + W - cw), wa.x + 10, wa.x + wa.width - cw - 10);
-  let y = Math.round(pos.y - ch - 2);                          // above her bubble strip, so a hello never covers the typing box
-  if (y < wa.y + 10) { y = clamp(Math.round(pos.y + H - ch), wa.y + 10, wa.y + wa.height - ch - 10); x = clamp(Math.round(pos.x - cw - 8), wa.x + 10, wa.x + wa.width - cw - 10); }
+  const cw = Math.round(wa.width / 3), ch = wa.height;
+  const x = wa.x + wa.width - cw, y = wa.y;
   chatWin = new BrowserWindow({
-    width: cw, height: ch, x, y, minWidth: 320, minHeight: 420,
+    width: cw, height: ch, x, y, minWidth: 420, minHeight: 360,
     frame: false, transparent: true, backgroundColor: '#00000000', show: false,
     title: brain.config.botName,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
   chatWin.loadFile('chat.html');
+  chatWin.webContents.once('did-finish-load', () => sendChat('chat:voice', voiceStatus));
   chatWin.once('ready-to-show', () => { chatWin.show(); if (showSettings) sendChat('chat:settings'); });
   chatWin.on('close', e => { if (!quitting) { e.preventDefault(); chatWin.hide(); } });
-  for (const ev of ['hide', 'minimize']) chatWin.on(ev, () => sendFairy('fairy:chat', false));
-  for (const ev of ['show', 'restore']) chatWin.on(ev, () => sendFairy('fairy:chat', true));
+  for (const ev of ['hide', 'minimize']) chatWin.on(ev, () => { sendFairy('fairy:chat', false); updateCovered(); });
+  for (const ev of ['show', 'restore']) chatWin.on(ev, () => { sendFairy('fairy:chat', true); updateCovered(); });
 }
 
 function menu() {
@@ -196,10 +246,66 @@ ipcMain.on('fairy:menu', () => menu().popup({ window: fairyWin }));
 ipcMain.on('chat:close', () => chatWin && chatWin.hide());
 ipcMain.on('chat:minimize', () => chatWin && chatWin.minimize());
 ipcMain.handle('chat:history', () => brain.history.slice(-60));
+ipcMain.handle('voice:active', (_e, active) => {
+  voiceActiveUntil = active ? Date.now() + 60000 : 0;
+  if (active && voiceStatus.state === 'error') startVoiceListener();
+  return voiceStatus;
+});
+ipcMain.handle('voice:status', () => voiceStatus);
+ipcMain.handle('projects:list', () => ({ selected: brain.selectedProject, projects: brain.listProjects() }));
+ipcMain.handle('projects:select', (_e, name) => brain.selectProject(name));
+ipcMain.handle('brainstorm:start', async () => {
+  if (!await codexAvailable()) return { ok: false, error: codexMissing };
+  try { return { ok: true, ...brainstorm.begin() }; }
+  catch (e) { return { ok: false, error: e.message }; }
+});
+ipcMain.handle('brainstorm:finish', async () => {
+  try { return await brainstorm.finish(); }
+  catch (e) { return { error: e.message }; }
+});
 ipcMain.handle('feed:get', () => brain.news());
 ipcMain.handle('feed:clear', (_e, id) => { brain.clearNews(id); return brain.news(); });
 ipcMain.handle('insights:run', () => runInsights(true));
 ipcMain.handle('insights:open', () => shell.openPath(brain.insightsDir));         // '' on success, else an error message
+ipcMain.handle('ideas:create', async (_e, rawIdea) => {
+  setBusy(1);
+  try {
+    const result = await exclusive(async () => {
+      const saved = await brain.createIdea(rawIdea);
+      const task = (await brain.staleInsights()).find(t => t.rel === 'ideas');
+      if (!task) throw new Error('The idea document and summary were saved, but Foxiper could not find the summary to review.');
+      const review = await brain.makeInsight(task);
+      return { ...saved, insightFile: review.file };
+    });
+    sendChat('feed:updated');
+    return { ok: true, ...result };
+  } catch (error) { return { ok: false, error: error.message }; }
+  finally { setBusy(-1); }
+});
+ipcMain.handle('realestate:open', event => {
+  if (!chatWin || event.sender !== chatWin.webContents || event.senderFrame !== chatWin.webContents.mainFrame) {
+    return { ok: false, error: 'Open Foxiper Real Estate from the chatbox.' };
+  }
+  return openRealEstate();
+});
+ipcMain.handle('lessonplan:open', async () => {
+  const appPath = path.join(os.homedir(), 'Applications', 'Lesson Planner.app');
+  if (!fs.existsSync(appPath)) return { ok: false, error: 'Lesson Planner is not installed yet. Build it from Foxiper/projects/foxiperLP first.' };
+  try {
+    const plannerHome = path.join(os.homedir(), 'Documents', 'Lesson Planner');
+    fs.mkdirSync(plannerHome, { recursive: true });
+    fs.writeFileSync(path.join(plannerHome, '.open-sample-from-foxiper'), 'open sample\n');
+    // The marker is the reliable handoff to either a fresh app or the existing
+    // single-instance process. Wait only until LaunchServices accepts the open
+    // request, never until the planner itself exits.
+    await new Promise((resolve, reject) => {
+      const child = spawn('/usr/bin/open', ['-n', '-a', appPath], { stdio: 'ignore', detached: true });
+      child.once('error', reject);
+      child.once('spawn', () => { child.unref(); resolve(); });
+    });
+    return { ok: true };
+  } catch (error) { return { ok: false, error: error.message }; }
+});
 ipcMain.handle('clip:copy', (_e, text) => { clipboard.writeText(String(text)); return true; });
 ipcMain.handle('chat:clear', () => { brain.clearHistory(); return true; });
 ipcMain.handle('cfg:get', () => brain.config);
@@ -223,38 +329,42 @@ ipcMain.handle('models:list', (_e, cfg) => brain.listModels({ ...brain.config, .
 ipcMain.handle('mem:get', () => brain.memory);
 ipcMain.handle('mem:delete', (_e, id) => { brain.deleteMemory(id); return brain.memory; });
 ipcMain.handle('status:get', () => brain.status());
-// ---------------------------------------------------------------- Super Foxiper (Codex)
+// ---------------------------------------------------------------- Code with Foxiper (Codex)
 let superProc = null;
 async function superChat(text) {
-  if (superProc) return { error: 'Super Foxiper is still working on the last request. Wait for it, or press Stop building.' };
-  if (/^\/new\b/i.test(text.trim())) { brain.write('super.json', {}); return { text: 'Fresh start! The next thing you ask Super Foxiper begins a new conversation.' }; }
+  if (superProc) return { error: 'Code with Foxiper is still working on the last request. Wait for it, or press Stop building.' };
+  const projectKey = brain.selectedProject ? encodeURIComponent(brain.selectedProject) : 'general';
+  const sessionFile = `super-${projectKey}.json`;
+  const projectRoot = brain.selectedProject ? path.join(brain.projects, brain.selectedProject) : brain.projects;
+  if (/^\/new\b/i.test(text.trim())) { brain.write(sessionFile, {}); return { text: 'Fresh start! The next thing you ask Code with Foxiper begins a new conversation.' }; }
   setBusy(1);
   try {
-    const id = brain.read('super.json', {}).id || null;
+    const id = brain.read(sessionFile, {}).id || null;
     const c = brain.config, cache = path.join(brain.projects, '.cache');      // keeps npm/pip downloads inside the folder Codex may write to
     const r = await runSuper(text, {
-      projects: brain.projects, sessionId: id, network: c.superNetwork !== false, sandbox: c.superSandbox || 'workspace-write', model: c.superModel || '',
+      projects: projectRoot, sessionId: id, network: c.superNetwork !== false, sandbox: c.superSandbox || 'workspace-write', model: c.superModel || '',
       env: { npm_config_cache: path.join(cache, 'npm'), PIP_CACHE_DIR: path.join(cache, 'pip'), XDG_CACHE_HOME: cache },
       onSay: d => sendChat('chat:delta', d), onStep: s => sendChat('chat:progress', s), onProc: p => { superProc = p; },
     });
-    brain.write('super.json', { id: r.sessionId });
+    brain.write(sessionFile, { id: r.sessionId });
     brain.pushHistory('user', text, { local: true, super: true });
     brain.pushHistory('assistant', r.reply, { local: true, super: true });
-    if (!(chatWin && chatWin.isVisible())) announce('Super Foxiper finished! Click me.', 12000);
+    if (!(chatWin && chatWin.isVisible())) announce('Code with Foxiper finished! Click me.', 12000);
     return { text: r.reply };
   } catch (e) {
-    if (e.sessionId === null) brain.write('super.json', {});                   // a dead session starts over next time
+    if (e.sessionId === null) brain.write(sessionFile, {});                   // a dead session starts over next time
     return { error: e.message };
   } finally { superProc = null; setBusy(-1); }
 }
-ipcMain.handle('super:check', async () => process.platform !== 'darwin' ? { ok: false, error: 'Super Foxiper only works on the Mac.' }
+ipcMain.handle('super:check', async () => process.platform !== 'darwin' ? { ok: false, error: 'Code with Foxiper only works on the Mac.' }
   : (await codexAvailable()) ? { ok: true } : { ok: false, error: codexMissing });
 ipcMain.handle('super:stop', () => { if (superProc) superProc.kill(); return true; });
 
 ipcMain.handle('chat:send', (_e, text, opts = {}) => {
   if (opts.super) return superChat(text);
-  // Too big for the everyday model: point her to Super Foxiper instead of letting a small model fumble it.
-  if (!opts.ask && !parseReminder(text) && looksComplex(text)) return { suggest: text, text: "That sounds like a big build, which is a job for **Super Foxiper**. She uses a much stronger builder and can create it right on your Mac. Want to switch?" };
+  if (opts.brainstorm) return brainstormChat(text, !!opts.voice);
+  // Too big for the everyday model: point her to Code with Foxiper instead of letting a small model fumble it.
+  if (!opts.ask && !parseReminder(text) && looksComplex(text)) return { suggest: text, text: "That sounds like a big build, which is a job for **Code with Foxiper**. She uses Codex to build it right on your Mac. Want to switch?" };
   setBusy(1);
   return exclusive(async () => {
     try {
@@ -262,20 +372,59 @@ ipcMain.handle('chat:send', (_e, text, opts = {}) => {
       const found = (/^\/(?!think\b)/i.test(text.trim()) || parseReminder(text)) ? null : findPath(text);
       if (found && !found.exists) return { error: `I can't find ${found.path}. Check the path, or put quotes around it.` };
       if (found) await attachFile(found.path);
-      return { text: await brain.handle(text, d => sendChat('chat:delta', d), { fromFile: !!found }) };
+      const voiceSince = opts.voice ? Date.now() - 60000 : 0;
+      const reply = await brain.handle(text, d => sendChat('chat:delta', d), { fromFile: !!found, voiceSince });
+      if (opts.voice) speak(reply);
+      return { text: reply };
     }
     catch (e) { return { error: e.message }; }
   }).finally(() => setBusy(-1));
 });
 
+function speak(text) {
+  const plain = String(text || '').replace(/```[\s\S]*?```/g, ' code block omitted ').replace(/[`*_#]/g, '').slice(0, 1800);
+  if (!plain.trim()) return;
+  clearPendingVoice();
+  clearTimeout(voiceResumeTimer);
+  voiceResumeTimer = null;
+  speechOutputCount++;
+  voiceMutedUntil = Infinity;
+  if (voiceProc && !voiceProc.stdin.destroyed) voiceProc.stdin.write('PAUSE\n');
+  let finished = false;
+  const finish = hadError => {
+    if (finished) return;
+    finished = true;
+    speechOutputCount = Math.max(0, speechOutputCount - 1);
+    if (speechOutputCount) { voiceMutedUntil = Infinity; return; }
+    voiceMutedUntil = hadError ? 0 : Infinity;
+    voiceResumeTimer = setTimeout(() => {
+      voiceResumeTimer = null;
+      if (speechOutputCount) return;
+      voiceMutedUntil = 0;
+      if (voiceProc && !voiceProc.stdin.destroyed) voiceProc.stdin.write('RESUME\n');
+    }, hadError ? 0 : 2200);
+  };
+  try {
+    const p = spawn('/usr/bin/say', ['-v', 'Samantha', plain], { stdio: 'ignore' });
+    p.once('error', () => finish(true));
+    p.once('close', () => finish(false));
+  } catch { finish(true); }
+}
+async function brainstormChat(text, voice = false) {
+  setBusy(1);
+  try { const result = await brainstorm.send(text, brain.projectContext()); if (voice) speak(result.text); return result; }
+  catch (e) { return { error: e.message }; }
+  finally { setBusy(-1); }
+}
+
 // ---------------------------------------------------------------- app lifecycle
 app.whenReady().then(() => {
   brain = new Assistant(HOME);
+  brainstorm = new Brainstorm(HOME);
   if (process.platform === 'darwin' && app.dock) app.dock.hide();
+  startVoiceListener();
   createFairy();
   createTray();
-  // A program window is open: her animation switches off. Only the desktop showing: it plays.
-  stopWatch = watchWindows(open => { covered = open; sendFairy('fairy:covered', open); });
   setInterval(checkReminders, 10000);
   checkReminders();
   brain.news().catch(() => {});                                 // so a summary is kept even if its file is deleted later
@@ -283,7 +432,99 @@ app.whenReady().then(() => {
   setTimeout(() => { if (brain.config.autoInsights) runInsights(false).catch(() => {}); }, 15000);
 });
 app.on('second-instance', () => openChat());
-app.on('before-quit', () => { quitting = true; stopWatch(); });
+app.on('before-quit', () => { quitting = true; clearTimeout(voiceResumeTimer); if (voiceProc) voiceProc.kill(); });
+
+function startVoiceListener() {
+  if (process.platform !== 'darwin') return;
+  if (voiceProc) { voiceProc.kill(); voiceProc = null; }
+  clearTimeout(voiceStartTimer);
+  const helper = app.isPackaged ? path.join(process.resourcesPath, 'voice-listener') : path.join(__dirname, 'native', 'voice-listener');
+  if (!fs.existsSync(helper)) {
+    setVoiceStatus({ state: 'error', message: 'The on-device speech helper is missing. Rebuild Foxiper to enable wake listening.' });
+    return;
+  }
+  setVoiceStatus({ state: 'starting' });
+  voiceProc = spawn(helper, [], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const currentProc = voiceProc;
+  voiceStartTimer = setTimeout(() => {
+    if (voiceProc === currentProc && voiceStatus.state === 'starting') {
+      setVoiceStatus({ state: 'error', message: 'macOS did not confirm microphone and speech access. Allow Foxiper under System Settings → Privacy & Security → Microphone and Speech Recognition, then click the mic to retry.' });
+    }
+  }, 20000);
+  let pending = '';
+  let wakeLatched = false;
+  let lastSentSpeech = '', lastSentSpeechAt = 0;
+  let voiceTurn;
+  clearPendingVoice = () => voiceTurn?.clear();
+  const sendVoiceText = text => {
+    const clean = String(text || '').trim();
+    if (!clean) return;
+    clearTimeout(speechTimer); speechTimer = null; pendingSpeech = '';
+    const normalized = clean.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    if (normalized && normalized === lastSentSpeech && Date.now() - lastSentSpeechAt < 5000) return;
+    lastSentSpeech = normalized; lastSentSpeechAt = Date.now();
+    voiceActiveUntil = Date.now() + 60000;
+    sendChatWhenReady('chat:voice', { text: clean });
+  };
+  voiceTurn = new VoiceTurnBuffer(sendVoiceText, 4500);
+  const greetFromWake = () => {
+    voiceActiveUntil = Date.now() + 60000;
+    openChat();
+    const name = brain?.config?.userName ? ` ${brain.config.userName}` : ' there';
+    speak(`Hi${name}!`);
+    // The chat window may be opening for the first time. Queue the wake event
+    // until its renderer is loaded so it can turn voice chat on after greeting.
+    sendChatWhenReady('chat:voice', { wake: true, text: '' });
+  };
+  voiceProc.stdout.setEncoding('utf8');
+  voiceProc.stderr.setEncoding('utf8');
+  voiceProc.stderr.on('data', chunk => console.error('Foxiper voice helper:', chunk.trim()));
+  voiceProc.on('error', error => setVoiceStatus({ state: 'error', message: `The on-device speech helper could not start: ${error.message}` }));
+  voiceProc.stdout.on('data', chunk => {
+    pending += chunk;
+    const lines = pending.split(/\r?\n/); pending = lines.pop() || '';
+    for (const line of lines) {
+      if (line === 'READY') { clearTimeout(voiceStartTimer); setVoiceStatus({ state: 'ready' }); continue; }
+      if (line.startsWith('ERROR\t')) { clearTimeout(voiceStartTimer); setVoiceStatus({ state: 'error', message: line.slice(6) }); continue; }
+      if (line.startsWith('LEVEL\t')) { sendChat('chat:voice', { level: Number(line.slice(6)) || 0 }); continue; }
+      const partial = line.startsWith('PARTIAL\t');
+      if (!partial && !line.startsWith('TEXT\t')) continue;
+      const text = line.slice(partial ? 8 : 5).trim();
+      // macOS say plays through the same speakers the microphone hears. Drop
+      // recognition while Foxiper is speaking and briefly afterwards, so her
+      // own reply cannot become the next user turn.
+      if (speechOutputCount || Date.now() < voiceMutedUntil) {
+        clearPendingVoice();
+        wakeLatched = false;
+        continue;
+      }
+      if (text) sendChat('chat:voice', { transcript: text });
+      const wake = text.match(/^\s*(?:hey[\s,.:;!?\-]+)?hi[\s,.:;!?\-]+(?:foxiper|foxy|fox[\s-]+zipper|fuck[\s-]+sipper|fuck[\s-]+zipper|fox)\b[\s,:.!?;—\-]*(.*)$/i);
+      if (partial) {
+        if (wake) {
+          if (!wakeLatched) { wakeLatched = true; greetFromWake(); }
+          if (wake[1]) voiceTurn.partial(wake[1]);
+          else clearPendingVoice();
+        } else if (Date.now() < voiceActiveUntil) voiceTurn.partial(text);
+        continue;
+      }
+      if (wake) {
+        clearPendingVoice();
+        if (!wakeLatched) greetFromWake();
+        wakeLatched = false;
+        if (wake[1]) voiceTurn.final(wake[1]);
+      } else if (Date.now() < voiceActiveUntil) {
+        wakeLatched = false;
+        voiceTurn.final(text);
+      } else wakeLatched = false;
+    }
+  });
+  voiceProc.on('exit', (code, signal) => {
+    clearTimeout(voiceStartTimer);
+    voiceProc = null;
+    if (!quitting && voiceStatus.state !== 'error') setVoiceStatus({ state: 'error', message: `The on-device speech helper stopped${signal ? ` (${signal})` : ` (exit ${code})`}.` });
+  });
+}
 // If the graphics process restarts, her card stays blank, so load her again.
 app.on('child-process-gone', (_e, d) => {
   if (d.type !== 'GPU' || quitting || !fairyWin || fairyWin.isDestroyed()) return;

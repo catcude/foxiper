@@ -32,11 +32,18 @@ function paragraphs(md) {
 }
 
 async function createDocument(home, { title, content }) {
-  if (!String(content || '').trim()) return 'Error: no content to write.';
+  const result = await createDocumentAt(home, draftsDir(home), { title, content });
+  if (result.error) return result.error;
+  return `Saved and opened ${result.file}${result.opened.startsWith('Error:') ? ` (could not open: ${result.opened.slice(7)})` : ''}`;
+}
+
+async function createDocumentAt(home, directory, { title, content }, open = openDocument) {
+  if (!String(content || '').trim()) return { error: 'Error: no content to write.' };
   const body = /^\s*#\s/.test(content) || !title ? content : `# ${title}\n\n${content}`;
-  const file = freePath(draftsDir(home), safeName(title), '.docx');
+  const file = freePath(directory, safeName(title), '.docx');
   fs.writeFileSync(file, await Packer.toBuffer(new Document({ sections: [{ children: paragraphs(body) }] })));
-  return `Saved ${file}`;
+  const opened = open({ path: file });
+  return { file, opened };
 }
 
 const csvCell = v => { const s = String(v ?? ''); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
@@ -44,7 +51,8 @@ function createSpreadsheet(home, { title, rows }) {
   if (!Array.isArray(rows) || !rows.length || !rows.every(Array.isArray)) return 'Error: rows must be a list of rows, each a list of cells (first row = headings).';
   const file = freePath(draftsDir(home), safeName(title), '.csv');           // ponytail: CSV, not .xlsx; add exceljs if formulas/formatting are needed
   fs.writeFileSync(file, '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n');
-  return `Saved ${file}`;
+  const opened = openDocument({ path: file });
+  return `Saved and opened ${file}${opened.startsWith('Error:') ? ` (could not open: ${opened.slice(7)})` : ''}`;
 }
 
 // Opens a document with `open`. Only document types, so a model can't launch programs through this.
@@ -59,4 +67,4 @@ function openDocument({ path: p }) {
   return `Opened ${file}${installed ? ' in ' + app : ''}.`;
 }
 
-module.exports = { createDocument, createSpreadsheet, openDocument, draftsDir, paragraphs };
+module.exports = { createDocument, createDocumentAt, createSpreadsheet, openDocument, draftsDir, paragraphs };

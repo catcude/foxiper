@@ -5,9 +5,11 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test_commands.js && node test_paths.js && node test_daytime.js && node test_insights.js && node test_super.js"
+    "test": "node test_commands.js && node test_paths.js && node test_daytime.js && node test_insights.js && node test_super.js && node test_projects.js && node test_brainstorm.js && node test_voice_turn.js && node test_ideas.js && node test_real_estate.js",
+    "package:mac": "node scripts/package-mac.js"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "electron": "^33.2.0"
   },
   "dependencies": {
