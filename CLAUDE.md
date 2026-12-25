@@ -1,6 +1,6 @@
 # Foxiper: instructions for Claude
 
-Foxiper is a desktop assistant: a fox who lives in a corner of the screen and chats, runs on a local Qwen model through Ollama, and can hand big builds to Codex ("Super Foxiper"). This repo is the app.
+Foxiper is a desktop assistant: a fox who lives behind open windows, chats on a local Qwen model through Ollama, can brainstorm through the signed-in ChatGPT account using Codex CLI, and can hand big builds to Codex ("Code with Foxiper"). This repo is the app.
 
 ## Your job right now: set Foxiper up on this Mac
 
@@ -66,8 +66,8 @@ Then have them type: `remind me in 2 minutes to stretch`. A reminder bubble and 
 Ask what they'd like her to call them and fill in "Your name". If they pulled `qwen3:14b`, set "Bigger model for /think" to `qwen3:14b`. Press Save.
 Then right-click the fox, choose **Start when my computer starts**.
 
-### Step 10: Super Foxiper (needs Codex)
-Super Foxiper hands big builds to Codex. Check: `codex --version`.
+### Step 10: Code with Foxiper (needs Codex)
+Code with Foxiper hands big builds to Codex. Check: `codex --version`.
 - Missing: `npm install -g @openai/codex`. If that fails with a permissions error (`EACCES`), don't use `sudo`; instead run `npm config set prefix ~/.npm-global`, add `export PATH=$HOME/.npm-global/bin:$PATH` to `~/.zprofile`, open a new terminal tab, and retry.
 - Sign in: they must run `! codex login` themselves (it opens a browser; they sign in with their ChatGPT account). Re-check with `codex --version` and a trivial `codex exec --skip-git-repo-check "reply with the word ready"`.
 - **Check the flags this app relies on**, because Codex changes: run `codex exec --help` and confirm these exist: `--json`, `--skip-git-repo-check`, `--sandbox`, `-C/--cd`, `-c/--config`, and that `codex exec resume` exists. If something is named differently, tell the user, and fix `buildArgs` in `super.js` (and its test in `test_super.js`) to match, then run `npm test`.
@@ -77,13 +77,13 @@ Super Foxiper hands big builds to Codex. Check: `codex --version`.
   ```
   Expect JSON lines such as `{"type":"thread.started",...}` and an `agent_message`. If the `-c ...network_access=true` part is rejected, tell the user and set `"superNetwork": false` in `~/Desktop/Foxiper/data/config.json` (packages can't be downloaded then; say so).
   Afterwards ask before deleting `~/Desktop/Foxiper/projects/hello-test`.
-- Finally have them press **⚡ Super Foxiper** in the chat and ask for something tiny ("make me a page that says hello"). A progress line should show while it works and a plain-language answer should follow. If it prints a message about Codex not being installed or signed in, go back to the steps above.
+- Finally have them press **⚡ Code with Foxiper** in the chat and ask for something tiny ("make me a page that says hello"). A progress line should show while it works and a plain-language answer should follow. If it prints a message about Codex not being installed or signed in, go back to the steps above.
 
 ### Step 11: Where this code came from
 Run `git remote -v` and `git status`. Just tell them (don't change anything): this folder is a copy of a public GitHub project; running `git pull` here fetches updates, and their own copy (a fork) stays theirs. If `npm install` or the app created files that git now shows as changed (not `node_modules/`, which is ignored), mention it and leave them alone.
 
 ### Step 12: Wrap up
-Summarize in a few friendly lines: what's installed, where her folder is (`~/Desktop/Foxiper`: `projects` for things Codex builds, `drafts`, `insights`, `data`), and the three things to try (reminders, drag a PDF onto the chat, Super Foxiper). Tell them to run `./start.command` from this folder if Foxiper isn't running after a restart, or just use the login item from Step 9.
+Summarize in a few friendly lines: what's installed, where her folder is (`~/Desktop/Foxiper`: `projects` for things Codex builds, `brainstorm` for OpenAI sessions, `drafts`, `insights`, `data`), and the things to try (reminders, drag a PDF onto the chat, Code with Foxiper). Tell them to run `./start.command` from this folder if Foxiper isn't running after a restart, or just use the login item from Step 9.
 
 ### If something goes wrong
 | Symptom | Fix |
@@ -99,6 +99,6 @@ Summarize in a few friendly lines: what's installed, where her folder is (`~/Des
 ## Working on the code (for later sessions)
 
 - Electron app, plain CommonJS, no build step. `npm start` runs it, `npm test` runs the checks (`test_*.js`, no framework).
-- `main.js` windows and IPC, `assistant.js` the brain (Qwen via Ollama, memory, reminders, tools), `insights.js` project reviews, `super.js` Codex bridge, `files.js` file reading and the read-only projects window, `macapps.js` drafting into Pages/Numbers, `desktopwatch.js` pauses animation when a window is open, `fairy.html` / `chat.html` the two windows.
-- Her folder is `~/Desktop/Foxiper` (override with `FOXIPER_HOME`): `projects/` is read-only to Foxiper; Codex (Super Foxiper) writes there.
+- `main.js` windows and IPC, `assistant.js` the brain (Qwen via Ollama, memory, reminders, tools), `insights.js` project reviews, `super.js` Codex bridge, `files.js` project reading, `macapps.js` drafting into Pages/Numbers, `desktopwatch.js` window tracking, `fairy.html` / `chat.html` the two windows.
+- Her folder is `~/Desktop/Foxiper` (override with `FOXIPER_HOME`): Qwen can read `projects/` and create a single folder there on request; Codex (Code with Foxiper) writes project files. Brainstorm sessions live in `brainstorm/` and use Codex CLI authenticated with the user's ChatGPT account, with a read-only sandbox and no API key.
 - Keep it simple: smallest change that works, one runnable check for non-trivial logic.

@@ -21,8 +21,11 @@ function buildArgs({ projects, sessionId, prompt, network = true, sandbox = 'wor
     ...(sessionId ? ['resume', sessionId] : []), prompt];
 }
 
-// Run through a login shell so Codex finds node and its sign-in, which a Dock-launched app's bare PATH doesn't have.
-const viaShell = args => ['/bin/zsh', ['-lic', 'exec codex "$@"', 'codex', ...args]];
+// Run through a login shell so Codex finds the user's PATH and sign-in. Some
+// ChatGPT desktop installs bundle Codex without exposing the `codex` alias to
+// GUI-launched shells, so fall back to that bundled executable when present.
+const bundledCodex = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex';
+const viaShell = args => ['/bin/zsh', ['-lic', `if command -v codex >/dev/null 2>&1; then exec codex "$@"; elif [ -x '${bundledCodex}' ]; then exec '${bundledCodex}' "$@"; else echo 'Codex CLI not found in PATH or ChatGPT.app.' >&2; exit 127; fi`, 'codex', ...args]];
 
 // One line of Codex's JSON output -> { kind: 'session'|'say'|'step'|'fail', ... } or null. Tolerant: unknown shapes are ignored.
 function readEvent(line) {
@@ -44,8 +47,8 @@ function readEvent(line) {
 
 // Runs one request. Resolves { sessionId, reply }; rejects with a plain-language message.
 // config: { projects, sessionId, network, sandbox, model, env }. spawnFn is swappable for tests.
-function runSuper(text, { projects, sessionId, network, sandbox, model, env = {}, onSay = () => {}, onStep = () => {}, onProc = () => {}, spawnFn = spawn, launch = viaShell, timeoutMs = 30 * 60 * 1000 }) {
-  const prompt = sessionId ? text : `${PERSONA}\n\nHer request:\n${text}`;
+function runSuper(text, { projects, sessionId, network, sandbox, model, persona = PERSONA, env = {}, onSay = () => {}, onStep = () => {}, onProc = () => {}, spawnFn = spawn, launch = viaShell, timeoutMs = 30 * 60 * 1000 }) {
+  const prompt = sessionId ? text : `${persona}\n\nHer request:\n${text}`;
   const [cmd, args] = launch(buildArgs({ projects, sessionId, prompt, network, sandbox, model }));
   return new Promise((resolve, reject) => {
     const p = spawnFn(cmd, args, { cwd: projects, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });

@@ -18,10 +18,15 @@ assert.deepEqual(r('Remind me every Friday at 2 to submit payroll'), { text: 'su
 assert.deepEqual(r('Remind me tomorrow at 9am to call the dentist'), { text: 'call the dentist', when: 'tomorrow 9:00am' });
 assert.deepEqual(r('please remind me to call mom on Wednesday at 14:30'), { text: 'call mom', when: 'on wednesday 14:30' });
 assert.deepEqual(r('Remind me every weekday at 8:15am to take vitamins'), { text: 'take vitamins', when: 'today 8:15am', repeat: 'weekdays' });
+assert.deepEqual(r('Remind me every other day at 7pm to ask me if I have a good idea'), { text: 'ask me if I have a good idea', when: 'today 7:00pm', repeat: 'every_other_day' });
+assert.deepEqual(require('./assistant').parseSchedule('every other day 7pm ask me if I have a good idea'), { text: 'ask me if I have a good idea', when: 'today 7:00pm', repeat: 'every_other_day' });
 assert.equal(r('Remind me to buy milk'), null);
 assert.equal(r('Remind me tomorrow at 9 to email Bob and on Friday at 2 to call Sue'), null);
 assert.equal(r('Remind me every month at 9am to pay rent'), null);
 assert.equal(r('what did you remind me about'), null);
 assert.equal(at('on wednesday 14:30'), '12 16 14 30');
 assert.equal(new Date(nextOccurrence(+new Date(2026, 11, 19, 8), 'weekdays', +tue)).getDay(), 1);   // Saturday -> Monday
+const otherDayDue = new Date(2026, 11, 21, 19);
+assert.equal(nextOccurrence(+otherDayDue, 'every_other_day', +new Date(2026, 11, 21, 20)), +new Date(2026, 11, 23, 19));
+assert.equal(nextOccurrence(+otherDayDue, 'every_other_day', +new Date(2026, 11, 24, 20)), +new Date(2026, 11, 25, 19));
 console.log('ok');

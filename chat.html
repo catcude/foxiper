@@ -20,6 +20,17 @@
   #status { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #status i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #777; margin-right: 5px; vertical-align: 1px; }
   #status.ok i { background: var(--aqua); box-shadow: 0 0 6px var(--aqua); } #status.bad i { background: #ff7a8a; }
+  #workspace { flex:1; min-height:0; display:flex; }
+  #projectPanel { flex:0 0 158px; padding:13px 10px; border-right:1px solid var(--line); background:#1d1510; overflow-y:auto; }
+  #projectPanel h2 { margin:2px 0 10px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  #projectPanel label { margin:0 0 5px; }
+  #projectPanel .hint { margin-top:9px; font-size:11.5px; }
+  #projectSelect { width:100%; margin:0; padding:7px 6px; font-size:12px; }
+  #voiceHealth { margin-top:12px; padding:8px; border:1px solid var(--line); border-radius:8px; color:var(--muted); font-size:11px; line-height:1.35; }
+  #voiceHealth.ready { border-color:var(--aqua); color:var(--aqua); }
+  #voiceHealth.error { border-color:#bc625f; color:#ffaaa6; }
+  #voiceSignal, #voiceTranscript { margin-top:5px; color:var(--muted); font-size:10.5px; line-height:1.3; overflow-wrap:anywhere; }
+  #chatMain { position:relative; flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
   .icon { -webkit-app-region: no-drag; background: none; border: 0; color: var(--muted); font-size: 16px; width: 28px; height: 28px;
           border-radius: 8px; cursor: pointer; }
   .icon:hover { background: #ffffff14; color: var(--text); }
@@ -40,10 +51,21 @@
   .msg .choices button { border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--text); font: inherit; font-size: 12.5px; padding: 5px 10px; cursor: pointer; }
   .msg .choices button.go { background: linear-gradient(135deg, var(--lilac), #d9731c); border: 0; color: #fff; font-weight: 600; }
   #superBar { display: none; align-items: center; gap: 8px; padding: 7px 12px; background: #3a2208; border-bottom: 1px solid var(--line); color: #ffd9a8; font-size: 12.5px; }
+  #brainstormBar { display: none; align-items: center; gap: 8px; padding: 7px 12px; background: #142a3a; border-bottom: 1px solid var(--line); color: #bce8fb; font-size: 12.5px; }
+  #brainstormBar.on { display: flex; } #brainstormBar span { flex: 1; }
+  #brainstormBar button { border: 1px solid #46708c; border-radius: 8px; background: #1a3346; color: var(--text); font: inherit; font-size: 12px; padding: 3px 9px; cursor: pointer; }
   #superBar.on { display: flex; } #superBar span { flex: 1; }
   #superBar button { border: 1px solid #6b4a22; border-radius: 8px; background: #2b1a08; color: var(--text); font: inherit; font-size: 12px; padding: 3px 9px; cursor: pointer; }
   #superBar #superStop { display: none; border-color: #b4472f; color: #ffb4a3; } #superBar.busy #superStop { display: inline-block; }
-  #cmds button#superBtn { grid-column: 1 / -1; color: #fff; font-weight: 600; background: linear-gradient(135deg, #b85a14, #7a3a0c); border-color: var(--lilac); }
+  #cmds button#superBtn, #cmds button#brainstormBtn, #cmds button#lessonPlanBtn, #cmds button#realEstateBtn { grid-column: 1 / -1; color: #fff; font-weight: 600; }
+  #cmds button#superBtn { background: linear-gradient(135deg, #b85a14, #7a3a0c); border-color: var(--lilac); }
+  #cmds button#brainstormBtn { background: linear-gradient(135deg, #376d8e, #254360); border-color: #7bc8e8; }
+  #cmds button#brainstormBtn.on { box-shadow: 0 0 0 2px #7bc8e8 inset; }
+  #cmds button#lessonPlanBtn { background: linear-gradient(135deg, #55703a, #344725); border-color: #9dbb72; }
+  #cmds button#lessonPlanBtn:disabled { opacity: .72; cursor: default; }
+  #cmds button#realEstateBtn { background: linear-gradient(135deg, #24746c, #18463f); border-color: #83c9b7; }
+  #cmds button#realEstateBtn:disabled { opacity: .72; cursor: wait; }
+  #cmds button#newIdeaBtn { grid-column: 1 / -1; background: linear-gradient(135deg, #416c43, #25452a); border-color: #81bb83; color: #fff; font-weight: 600; }
   #cmds button#superBtn.on { box-shadow: 0 0 0 2px var(--lilac) inset; }
   .typing span { display: inline-block; width: 6px; height: 6px; margin: 0 2px; border-radius: 50%; background: var(--lilac); animation: t 1s infinite; }
   .typing span:nth-child(2) { animation-delay: .15s } .typing span:nth-child(3) { animation-delay: .3s }
@@ -56,10 +78,21 @@
   textarea:focus { border-color: var(--lilac); }
   button.send { width: 42px; border: 0; border-radius: 12px; background: linear-gradient(135deg, var(--lilac), #d9731c); color: white; font-size: 17px; cursor: pointer; }
   button.send:disabled { opacity: .45; cursor: default; }
+  button.voice { width:38px; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--text); font-size:16px; cursor:pointer; }
+  button.voice.on { border-color:var(--aqua); color:var(--aqua); box-shadow:0 0 0 1px var(--aqua) inset; }
 
-  #settings { position: absolute; inset: 58px 0 0 0; background: var(--bg); padding: 14px 16px 18px; overflow-y: auto; display: none; }
+  #settings { position: absolute; inset: 0; background: var(--bg); padding: 14px 16px 18px; overflow-y: auto; display: none; }
   #settings.open { display: block; }
-  #feed { position: absolute; inset: 58px 0 0 0; background: var(--bg); padding: 12px 16px 18px; overflow-y: auto; display: none; }
+  #ideaPanel { position:absolute; inset:0; z-index:8; display:none; flex-direction:column; gap:10px; padding:18px; background:var(--bg); }
+  #ideaPanel.open { display:flex; }
+  #ideaPanel .ideaTop { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  #ideaPanel h2 { margin:0; font:700 21px Georgia,serif; }
+  #ideaPanel p { margin:0; color:var(--muted); }
+  #ideaText { flex:1; min-height:150px; max-height:none; resize:vertical; line-height:1.5; }
+  #ideaPanel .ideaActions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  #ideaPanel .ideaActions .hint { flex:1; min-width:140px; margin:0; }
+  #ideaPanel button:disabled { opacity:.6; cursor:wait; }
+  #feed { position: absolute; inset: 0; background: var(--bg); padding: 12px 16px 18px; overflow-y: auto; display: none; }
   #feed.open { display: block; }
   #feed .top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
   #feed .top span { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -86,7 +119,7 @@
   #cmds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 10px 0; background: #1c1511; border-top: 1px solid var(--line); }
   #cmds + form { border-top: 0; }
   #cmds { position: relative; }
-  #mroMenu { display: none; position: absolute; left: 10px; right: 10px; bottom: calc(100% + 4px); z-index: 5; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px; grid-template-columns: 1fr 1fr; gap: 4px; box-shadow: 0 6px 20px #0008; }
+  #mroMenu { display: none; position: absolute; left: 10px; right: 10px; bottom: calc(100% + 4px); z-index: 5; max-height: calc(100vh - 100px); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px; grid-template-columns: 1fr 1fr; gap: 4px; box-shadow: 0 6px 20px #0008; }
   #mroMenu.open { display: grid; }
   #mroMenu h4 { grid-column: 1 / -1; margin: 2px 6px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
   #mroMenu button { text-align: left; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
@@ -114,7 +147,19 @@
     <button class="icon" id="close" title="Close">✕</button>
   </header>
 
-  <div id="superBar"><span>⚡ <b>Super Foxiper</b> is on</span><button type="button" id="superStop">Stop building</button><button type="button" id="superOff">Back to Foxiper</button></div>
+  <div id="workspace">
+  <aside id="projectPanel">
+    <h2>Projects</h2>
+    <label for="projectSelect">Chat about</label>
+    <select id="projectSelect"><option value="">General use</option></select>
+    <div class="hint">This project is shared across Foxiper chat, Brainstorm, and Code with Foxiper.</div>
+    <div id="voiceHealth" aria-live="polite">Wake listening: checking…</div>
+    <div id="voiceSignal">Mic signal: waiting…</div>
+    <div id="voiceTranscript" aria-live="polite">Heard: waiting for speech…</div>
+  </aside>
+  <main id="chatMain">
+  <div id="superBar"><span>⚡ <b>Code with Foxiper</b> is on</span><button type="button" id="superStop">Stop building</button><button type="button" id="superOff">Back to Foxiper</button></div>
+  <div id="brainstormBar"><span>💡 <b>Brainstorm with Foxiper</b> is on</span><button type="button" id="brainstormEnd">End brainstorm &amp; save summary</button></div>
   <div id="log"></div>
 
   <div id="chip"><span id="chipName"></span><button id="chipX" title="Stop using this file">✕</button></div>
@@ -126,22 +171,33 @@
     <button type="button" id="feedBtn" title="What she found in the files she's read and your project summaries (Alt+5)">newsfeed</button>
     <button type="button" id="insightBtn" title="Ask her to review your projects and share insights (Alt+6)">insights</button>
     <button type="button" id="mroBtn" style="grid-column: span 2" title="Ask her to draft something in Pages or Numbers">draft</button>
-    <button type="button" id="superBtn" title="Hand a big job to a stronger builder (Codex) that makes it on your Mac">⚡ Super Foxiper</button>
+    <button type="button" id="newIdeaBtn" title="Write or dictate a new idea, then save a document, summary, and insight">🌱 New Idea</button>
+    <button type="button" id="superBtn" title="Hand a big job to Codex to build on your Mac">⚡ Code with Foxiper</button>
+    <button type="button" id="brainstormBtn" title="Start a separate ChatGPT brainstorm">💡 Brainstorm with Foxiper</button>
+    <button type="button" id="lessonPlanBtn" title="Open the Lesson Planner">📚 Lesson Plan with Foxiper</button>
+    <button type="button" id="realEstateBtn" title="Open your real estate clients, listings, tasks and drafts">🏠 Foxiper Real Estate</button>
     <div id="mroMenu" role="menu"></div>
   </div>
   <form id="form">
     <button class="clip" id="clipBtn" type="button" title="Give her a file to read">📎</button>
     <input type="file" id="picker" hidden>
     <textarea id="input" placeholder="Ask me anything…" rows="1"></textarea>
+    <button class="voice" id="voiceBtn" type="button" title="Start local voice chat (disabled in Code with Foxiper)">🎙</button>
     <button class="send" id="sendBtn" type="submit">➤</button>
   </form>
+
+  <section id="ideaPanel" aria-label="New idea" aria-modal="true" role="dialog">
+    <div class="ideaTop"><h2>🌱 New idea</h2><button class="icon" id="ideaClose" title="Close">✕</button></div>
+    <p>Write a rough idea below, or use local voice dictation. Foxiper will turn it into a document in your ideas folder, then update its summary and insight.</p>
+    <textarea id="ideaText" placeholder="What is your idea? It can be rough or incomplete…"></textarea>
+    <div class="ideaActions"><button class="btn" id="ideaMic" type="button">🎙 Speak idea</button><button class="btn primary" id="ideaSave" type="button">Draft and save</button><button class="btn" id="ideaCancel" type="button">Cancel</button><span class="hint" id="ideaStatus">Speech stays on this Mac.</span></div>
+  </section>
 
   <div id="feed">
     <div class="top"><h2>Newsfeed</h2><span><button class="btn" id="insFolder" type="button">📁 Insights</button> <button class="btn" id="feedClear" type="button">Clear all</button> <button class="btn" id="feedBack" type="button">Back</button></span></div>
     <div class="hint" id="insightNote"></div>
     <div id="stories"></div>
   </div>
-  <div id="drop">Drop a file for her to read</div>
   <div id="settings">
     <h3>Model</h3>
     <label>Where your Qwen runs</label>
@@ -169,6 +225,9 @@
     <label>Bigger model for /think (blank = same model)</label><input id="thinkModel" list="models">
     <label>Model for insights (blank = same model)</label><input id="insightModel" list="models">
 
+    <h3 style="margin-top:20px">Brainstorm with ChatGPT</h3>
+    <div class="hint">Uses your signed-in ChatGPT account through Codex. It does not use an API key. ChatGPT plan limits apply. Brainstorm sessions are saved in Desktop/Foxiper/brainstorm; end a session to create its SUMMARY.md.</div>
+
 
     <button class="btn primary" id="save" type="button">Save</button>
 
@@ -178,13 +237,17 @@
     <div class="hint">She saves facts when you tell her things about yourself. You can also type <code>/remember …</code></div>
     <button class="btn" id="clear" type="button">Clear chat history</button>
   </div>
+  </main>
+  </div>
+  <div id="drop">Drop a file for her to read</div>
 </div>
 
 <script>
   const api = window.foxiper;
   const $ = id => document.getElementById(id);
   const log = $('log'), input = $('input'), sendBtn = $('sendBtn');
-  let busy = false, live = null, liveText = '';
+  let busy = false, live = null, liveText = '', brainstormMode = false, voiceMode = false;
+  let ideaCapture = false, ideaEnabledVoice = false;
 
   const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function md(s) {
@@ -217,6 +280,24 @@
     if (!h.length) showEmpty(cfg.botName);
     for (const m of h) { const d = add(m.role === 'user' ? 'user' : (m.content.startsWith('⏰') ? 'sys' : 'bot'), m.content); if (m.super) d.classList.add('super'); }
   }
+  async function loadProjects() {
+    const state = await api.projects();
+    const select = $('projectSelect');
+    select.innerHTML = '<option value="">General use</option>';
+    for (const p of state.projects) { const option = document.createElement('option'); option.value = p.name; option.textContent = p.name; select.appendChild(option); }
+    select.value = state.selected || '';
+  }
+  $('projectSelect').addEventListener('change', async e => {
+    if (busy) { e.target.value = (await api.projects()).selected || ''; return add('sys', 'Wait for the current reply before switching projects.'); }
+    const state = await api.selectProject(e.target.value);
+    log.innerHTML = '';
+    const cfg = await api.getConfig();
+    if (!state.history.length) showEmpty(cfg.botName);
+    for (const m of state.history) { const d = add(m.role === 'user' ? 'user' : (m.content.startsWith('⏰') ? 'sys' : 'bot'), m.content); if (m.super) d.classList.add('super'); }
+    showChip(null);
+    add('sys', state.selected ? `Project set to ${state.selected}. All Foxiper chat modes will use it.` : 'Project cleared. Foxiper is in general-use mode.');
+  });
+  loadProjects();
   async function refreshStatus() {
     const s = await api.status();
     const el = $('status');
@@ -224,22 +305,117 @@
     el.innerHTML = '<i></i>' + esc(s.ok ? `${s.model} · ${s.provider === 'ollama' ? 'Ollama' : 'local server'}` : 'no model found, open ⚙');
   }
 
-  // Super Foxiper: on = what you type goes to Codex, shown as Foxiper answering.
+  // Code with Foxiper: on = what you type goes to Codex, shown as Foxiper answering.
   let superMode = false;
   function setSuper(on) {
+    if (on) setVoiceMode(false);
     superMode = on;
     $('superBar').classList.toggle('on', on); $('superBtn').classList.toggle('on', on);
-    input.placeholder = on ? 'Tell Super Foxiper what to build…' : 'Ask me anything…';
-    if (on) add('sys', '⚡ Super Foxiper is on. Describe what you want built; it goes in your Foxiper/projects folder. Type /new to start a fresh project conversation.');
+    input.placeholder = on ? 'Tell Code with Foxiper what to build…' : 'Ask me anything…';
+    if (on) add('sys', '⚡ Code with Foxiper is on. Describe what you want built; it goes in your Foxiper/projects folder. Type /new to start a fresh project conversation.');
     input.focus();
   }
   async function toggleSuper() {
     if (superMode) return setSuper(false);
     const r = await api.superCheck();
     if (!r.ok) return add('err', r.error);
+    if (brainstormMode && !await finishBrainstorm()) return;
     closeFeed(); $('settings').classList.remove('open'); setSuper(true);
   }
   $('superBtn').onclick = toggleSuper; $('superOff').onclick = () => setSuper(false); $('superStop').onclick = () => api.superStop();
+  async function startBrainstorm() {
+    if (superMode) setSuper(false);
+    const r = await api.brainstormStart();
+    if (!r.ok) { add('err', r.error); return; }
+    brainstormMode = true;
+    $('brainstormBar').classList.add('on'); $('brainstormBtn').classList.add('on');
+    input.placeholder = 'Brainstorm an idea with ChatGPT…';
+    for (const m of r.messages || []) add(m.role === 'user' ? 'user' : 'bot', m.content);
+    add('sys', '💡 Brainstorm is on. This is a ChatGPT conversation using your signed-in account, separate from Code with Foxiper. It is saved in Foxiper/brainstorm. End it to write SUMMARY.md.');
+    input.focus();
+  }
+  async function finishBrainstorm() {
+    if (!brainstormMode) return true;
+    if (busy) { add('sys', 'Wait for ChatGPT’s reply to finish before closing this brainstorm.'); return false; }
+    const r = await api.brainstormFinish();
+    if (r.error) { add('err', r.error); return false; }
+    brainstormMode = false;
+    $('brainstormBar').classList.remove('on'); $('brainstormBtn').classList.remove('on');
+    input.placeholder = 'Ask me anything…';
+    if (r.text) add('sys', r.text);
+    return true;
+  }
+  $('brainstormBtn').onclick = () => brainstormMode ? finishBrainstorm() : startBrainstorm();
+  $('brainstormEnd').onclick = finishBrainstorm;
+  $('realEstateBtn').onclick = async () => {
+    const button = $('realEstateBtn');
+    button.disabled = true;
+    button.textContent = 'Opening Foxiper Real Estate…';
+    try {
+      const result = await api.openRealEstate();
+      if (!result?.ok) add('err', result?.error || 'Could not open Foxiper Real Estate.');
+    } catch (error) {
+      add('err', error?.message || 'Could not open Foxiper Real Estate.');
+    } finally {
+      button.disabled = false;
+      button.textContent = '🏠 Foxiper Real Estate';
+    }
+  };
+  $('lessonPlanBtn').onclick = async () => {
+    const button = $('lessonPlanBtn');
+    button.disabled = true;
+    add('sys', 'Opening the Lesson Planner with its sample unit…');
+    try {
+      const r = await api.openLessonPlan();
+      if (!r?.ok) add('err', r?.error || 'Foxiper did not receive a launch confirmation from the Lesson Planner.');
+    } catch (error) {
+      add('err', error?.message || 'Could not open the Lesson Planner.');
+    } finally { button.disabled = false; }
+  };
+  function closeIdea() {
+    ideaCapture = false;
+    $('ideaPanel').classList.remove('open');
+    if (ideaEnabledVoice) setVoiceMode(false);
+    ideaEnabledVoice = false;
+    input.focus();
+  }
+  $('newIdeaBtn').onclick = () => {
+    closeFeed(); closeMro(); $('settings').classList.remove('open');
+    $('ideaPanel').classList.add('open'); $('ideaStatus').textContent = 'Speech stays on this Mac.';
+    $('ideaText').focus();
+  };
+  $('ideaClose').onclick = $('ideaCancel').onclick = closeIdea;
+  $('ideaMic').onclick = () => {
+    ideaCapture = !ideaCapture;
+    if (ideaCapture) {
+      ideaEnabledVoice = !voiceMode;
+      setVoiceMode(true);
+      $('ideaMic').textContent = '⏹ Stop listening';
+      $('ideaStatus').textContent = 'Listening on this Mac. Speak naturally; pause when you are done.';
+    } else {
+      $('ideaMic').textContent = '🎙 Speak idea';
+      $('ideaStatus').textContent = 'Voice capture paused. You can keep typing.';
+      if (ideaEnabledVoice) setVoiceMode(false);
+      ideaEnabledVoice = false;
+    }
+  };
+  $('ideaSave').onclick = async () => {
+    const idea = $('ideaText').value.trim();
+    if (!idea || busy) { if (!idea) $('ideaStatus').textContent = 'Add a few words first, by typing or speaking.'; return; }
+    ideaCapture = false;
+    if (ideaEnabledVoice) setVoiceMode(false);
+    ideaEnabledVoice = false;
+    busy = true; $('ideaSave').disabled = true; $('ideaCancel').disabled = true; sendBtn.disabled = true;
+    $('ideaMic').disabled = true; $('ideaStatus').textContent = 'Drafting the document, summary, and insight…';
+    try {
+      const r = await api.createIdea(idea);
+      if (!r?.ok) { $('ideaStatus').textContent = r?.error || 'Foxiper could not save this idea.'; return; }
+      closeIdea();
+      $('ideaText').value = '';
+      add('sys', `Saved and opened “${r.title}” in Foxiper/projects/ideas. The ideas summary and insight are ready.`);
+    } catch (error) { $('ideaStatus').textContent = error?.message || 'Foxiper could not save this idea.'; }
+    finally { busy = false; $('ideaSave').disabled = false; $('ideaCancel').disabled = false; $('ideaMic').disabled = false; sendBtn.disabled = false; }
+  };
   async function send(text, opts = {}) {
     if (!text.trim() || busy) return;
     busy = true; sendBtn.disabled = true; $('superBar').classList.toggle('busy', superMode);
@@ -247,13 +423,13 @@
     live = add('bot', ''); liveText = '';
     if (superMode) live.classList.add('super');
     live.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
-    const r = await api.send(text, { super: superMode, ...opts });
+    const r = await api.send(text, { super: superMode, brainstorm: brainstormMode, voice: voiceMode && !superMode, ...opts });
     if (r.error) { live.className = 'msg err'; live.textContent = r.error; refreshStatus(); }
     else {
       live.innerHTML = md(r.text);
       if (r.suggest) {                                    // too big for the everyday model
         const box = document.createElement('div'); box.className = 'choices';
-        const go = document.createElement('button'); go.className = 'go'; go.textContent = '⚡ Use Super Foxiper';
+        const go = document.createElement('button'); go.className = 'go'; go.textContent = '⚡ Use Code with Foxiper';
         const stay = document.createElement('button'); stay.textContent = 'Ask Foxiper anyway';
         const done = () => box.remove();
         go.onclick = async () => { done(); busy = false; const rr = await api.superCheck(); if (!rr.ok) return add('err', rr.error); if (!superMode) setSuper(true); send(r.suggest); };
@@ -273,6 +449,58 @@
   // what Codex is doing right now, shown under the typing dots until her first words arrive
   api.onProgress(t => { if (live && !liveText) live.innerHTML = '<span class="typing"><span></span><span></span><span></span></span><span class="progress"></span>', live.querySelector('.progress').textContent = t, log.scrollTop = log.scrollHeight; });
   api.onSystem(t => add('sys', t));
+  function setVoiceMode(on) {
+    voiceMode = !!on && !superMode;
+    $('voiceBtn').classList.toggle('on', voiceMode);
+    $('voiceBtn').title = voiceMode ? 'Voice chat is on. Say “Hi Foxiper” or speak a message.' : 'Start local voice chat (disabled in Code with Foxiper)';
+    api.setVoice(voiceMode).then(showListenerStatus).catch(error => add('err', `Could not check wake listening status: ${error.message}`));
+    if (voiceMode) add('sys', '🎙 Voice chat is on. Speech stays on this Mac.');
+  }
+  $('voiceBtn').onclick = () => setVoiceMode(!voiceMode);
+  let lastListenerStatus = '';
+  function showListenerStatus(data) {
+    if (!data || !data.state) return false;
+    const key = `${data.state}:${data.message || ''}`;
+    const health = $('voiceHealth');
+    health.classList.toggle('ready', data.state === 'ready');
+    health.classList.toggle('error', data.state === 'error');
+    health.textContent = data.state === 'ready' ? 'Wake listening: ready on this Mac.'
+      : data.state === 'error' ? `Wake listening: ${data.message || 'unavailable'}`
+        : 'Wake listening: waiting for microphone and speech access…';
+    if (key === lastListenerStatus) return true;
+    lastListenerStatus = key;
+    if (data.state === 'ready') add('sys', 'Wake phrase listening is ready on this Mac. Say “Hi Foxiper” to start.');
+    else if (data.state === 'starting') add('sys', 'Starting on-device wake listening…');
+    else if (data.state === 'error') add('err', `Wake listening is unavailable: ${data.message || 'unknown error'}`);
+    return true;
+  }
+  api.onVoice(data => {
+    if (showListenerStatus(data)) return;
+    if (typeof data.level === 'number') {
+      $('voiceSignal').textContent = `Mic signal at Foxiper: ${data.level.toFixed(5)}`;
+      return;
+    }
+    if (data.transcript) {
+      const heard = data.transcript.slice(-120);
+      $('voiceTranscript').textContent = `Heard: “${heard}”`;
+      return;
+    }
+    if (data.error) { add('err', `Voice is unavailable: ${data.error}`); return; }
+    if (data.wake) {
+      if (ideaCapture && data.text) { $('ideaText').value += ($('ideaText').value ? ' ' : '') + data.text; $('ideaStatus').textContent = 'Added the spoken idea. Keep speaking or click Stop listening.'; return; }
+      if (superMode) { add('sys', 'Code with Foxiper is text-only. Type your request here.'); return; }
+      if (!voiceMode) setVoiceMode(true);
+      if (data.text) send(data.text, { voice: true });
+      return;
+    }
+    if (data.text) {
+      if (ideaCapture) { $('ideaText').value += ($('ideaText').value ? ' ' : '') + data.text; $('ideaStatus').textContent = 'Added the spoken idea. Keep speaking or click Stop listening.'; return; }
+      if (superMode) { add('sys', 'Code with Foxiper is text-only. Type your request here.'); return; }
+      if (!voiceMode) setVoiceMode(true);
+      send(data.text, { voice: true });
+    }
+  });
+  api.voiceStatus().then(showListenerStatus).catch(error => add('err', `Could not check wake listening status: ${error.message}`));
 
   function showChip(info) {
     if (!info) { $('chip').classList.remove('on'); return; }
@@ -305,13 +533,14 @@
   $('form').addEventListener('submit', e => { e.preventDefault(); const t = input.value; input.value = ''; autosize(); send(t); });
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('form').requestSubmit(); } });
   // Command buttons and Alt+1 to Alt+6: put the command in front of whatever is already typed.
-  const cmds = [...document.querySelectorAll('#cmds > button:not(#mroBtn):not(#insightBtn):not(#superBtn)')];
-  // draft: pick what she should draft; it starts your message, you finish it and send. She saves it in Foxiper/drafts and opens it in Pages or Numbers.
+  // These buttons have dedicated handlers below. Keep them out of the command
+  // shortcut wiring, which expects every button to have a data-cmd value.
+  const cmds = [...document.querySelectorAll('#cmds > button:not(#mroBtn):not(#newIdeaBtn):not(#insightBtn):not(#superBtn):not(#brainstormBtn):not(#lessonPlanBtn):not(#realEstateBtn)')];
+  // Draft choices make a file in Foxiper/drafts; document choices create Word files and spreadsheet choices create spreadsheets.
   const DRAFTS = [
     ['Documents', [['Document', 'Draft a document about '], ['Letter', 'Draft a letter to '], ['Memo', 'Draft a memo about '], ['Report', 'Draft a report on '],
       ['Meeting notes', 'Draft meeting notes for '], ['Proposal', 'Draft a proposal for '], ['Resume', 'Draft a resume for '], ['Email draft', 'Draft an email document to ']]],
     ['Spreadsheets', [['Spreadsheet', 'Make a spreadsheet of '], ['Budget', 'Make a budget spreadsheet for '], ['Checklist', 'Make a checklist spreadsheet for '], ['Schedule', 'Make a schedule spreadsheet for ']]],
-    ['Files', [['Open a file', 'Open this: ']]],
   ];
   for (const [group, items] of DRAFTS) {
     const h = document.createElement('h4'); h.textContent = group; $('mroMenu').appendChild(h);
@@ -324,7 +553,7 @@
   const closeMro = () => $('mroMenu').classList.remove('open');
   $('mroBtn').onclick = e => { e.stopPropagation(); $('mroMenu').classList.toggle('open'); };
   document.addEventListener('click', e => { if (!e.target.closest('#mroMenu')) closeMro(); });
-  window.addEventListener('keydown', e => { if (e.key === 'Escape') closeMro(); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMro(); if ($('ideaPanel').classList.contains('open')) closeIdea(); } });
   function useCmd(b) {
     if (b === $('feedBtn')) return openFeed();
     if (b === $('insightBtn')) return runInsights();

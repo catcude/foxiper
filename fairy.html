@@ -94,10 +94,15 @@
     if (d.on) { say(d.text, 0); if (!covered) play('power-up'); }
     else { clearTimeout(sayTimer); sayTimer = setTimeout(() => busy ? thinking() : hideBubble(), 900); }
   });
-  api.onSay(d => { say(d.text, d.ms || 6000); play(d.clip || 'power-up'); });
+  api.onSay(d => { say(d.text, d.ms || 6000); if (!covered) play(d.clip || 'power-up'); });
+  api.onWalkAway(() => { if (!covered && !chatOpen) play('walk'); });
   api.onBusy(b => { busy = b; card.classList.toggle('busy', b); if (b && !hovering) thinking(); if (!b && bubble.classList.contains('dots')) hideBubble(); if (b) { clearTimeout(shotTimer); oneShot = null; } settle(); });
   api.onChat(open => { chatOpen = open; });
-  api.onCovered(c => { covered = c; settle(); });
+  api.onCovered(c => {
+    covered = c;
+    if (covered) { clearTimeout(shotTimer); oneShot = null; }
+    settle();
+  });
   api.onScale(layout);
   card.addEventListener('click', () => api.click());
   window.addEventListener('contextmenu', e => { e.preventDefault(); api.menu(); });

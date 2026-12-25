@@ -1,6 +1,6 @@
 # Foxiper: a desktop fox for your local Qwen
 
-A small fox stands in a corner of your screen, with no box around her. Hover and she powers up and says hi, click and a chat opens, and while she works on an answer she goes into thinking mode. **Her animation plays only while the desktop is showing**: when any program window is open she holds still as a picture (hellos and reminders still wake her for a moment). Behind her is a personal assistant running on your own Qwen model. Nothing leaves your computer.
+A small fox stands in a corner of your screen, with no box around her. Hover and she powers up and says hi, click and a chat opens, and while she works on an answer she goes into thinking mode. **Her animation plays only while the desktop is showing**: open windows cover her, and she holds still while they are open. Behind her is a personal assistant running on your own Qwen model; ordinary Foxiper chats stay on your computer.
 
 Built from Wren (a similar Windows assistant), for a Mac (Apple Silicon) and Codex instead of Telegram and Claude.
 
@@ -9,7 +9,7 @@ On first start she creates `~/Desktop/Foxiper/`:
 
 | Folder | What it is |
 |---|---|
-| `projects/` | Repos and apps Codex adds. She can **read** these (list, open, summarize) but never change them. |
+| `projects/` | Repos and apps Codex adds. Qwen can read these and create one folder when asked (inside the selected project, or at the root); Codex builds and edits project files. |
 | `insights/` | Her reviews of your projects, one file per project (`archive/` keeps older ones). |
 | `drafts/` | Documents and spreadsheets she writes for you. They open in Pages and Numbers. |
 | `data/` | Her memory, reminders, notes, chat history and settings. |
@@ -20,9 +20,11 @@ On first start she creates `~/Desktop/Foxiper/`:
 - **Reading files**: drag a PDF, Word or text file onto the chat, click 📎, or type a path like `~/Downloads/report.pdf`.
 - **Drafting**: "draft a letter to my landlord" saves a .docx and opens it in Pages; spreadsheets become .csv in Numbers.
 - **Projects**: "what's going on in the film project?" She reads the `projects/` folder (read-only).
+- **💡 Brainstorm with Foxiper**: a separate ChatGPT conversation for exploring ideas. It uses the signed-in ChatGPT account through Codex CLI, so it does not need an API key; ChatGPT plan limits apply. Each session is saved under `brainstorm/`; press **End brainstorm & save summary** to create that session's `SUMMARY.md`.
 - **Newsfeed** (Alt+5): every `SUMMARY.md` under `projects/`, sorted into what needs you / what's next / what's done.
 - **Insights** (Alt+6): she reads each `SUMMARY.md` and writes `insights/<project>.md`: a verdict, what's working, gaps, directions. Every gap quotes the summary and cites its path, and a gap whose quote isn't really in the summary is thrown out. Each file ends with a **For Codex** section. The ⧉ button on an insight copies a ready-made request, such as "read this insights file and make the fixes", to paste into Codex. She writes insights automatically (one a minute) when a summary changes; turn that off in `data/config.json` (`autoInsights`).
-- **⚡ Super Foxiper**: a button that hands a big job (an app, a website, a script, installing something) to **Codex** on her Mac, shown as if she's chatting with Foxiper. You see what Codex is doing as it works, and the answer in plain language. Codex works only inside `~/Desktop/Foxiper/projects/` (it can't change anything else on the Mac), keeps a `SUMMARY.md` in each project so the newsfeed and insights pick it up, and remembers the conversation until you type `/new`. **Stop building** cancels a run. If you ask the everyday model for something that big, she offers to switch. Needs Codex installed and signed in: `npm install -g @openai/codex`, then `codex login`. Optional settings in `data/config.json`: `superNetwork` (default true, lets it download packages), `superSandbox` (default `workspace-write`), `superModel`.
+- **⚡ Code with Foxiper**: a button that hands a big job (an app, a website, a script, installing something) to **Codex** on her Mac, shown as if she's chatting with Foxiper. You see what Codex is doing as it works, and the answer in plain language. Codex works only inside `~/Desktop/Foxiper/projects/` (it can't change anything else on the Mac), keeps a `SUMMARY.md` in each project so the newsfeed and insights pick it up, and remembers the conversation until you type `/new`. **Stop building** cancels a run. If you ask the everyday model for something that big, she offers to switch. Needs Codex CLI installed and signed in with your ChatGPT account: if `codex --version` fails, run `npm install -g @openai/codex`; then run `codex login` and choose ChatGPT sign-in. Optional settings in `data/config.json`: `superNetwork` (default true, lets it download packages), `superSandbox` (default `workspace-write`), `superModel`.
+- **📚 Lesson Plan with Foxiper**: button placeholder; its purpose will be added later.
 - **Buttons** in the chat (recall, remember, think, schedule, newsfeed, insights, draft) just put the matching command in front of what you type.
 - **/think**: start a message with `/think` for the bigger model (set `thinkModel` in Settings).
 - **Shortcuts that work even if the model can't use tools**: `/remember`, `/forget`, `/memory`, `/remind 10m ...`, `/schedule ...`, `/cancel <id>`, `/reminders`, `/note`, `/notes`, `/recall`, `/help`.
@@ -48,3 +50,6 @@ In Terminal:
 
 ## Tests
 `npm test`
+# Install Foxiper Real Estate
+
+Double-click `install-real-estate.command` in this folder. It installs dependencies, runs both apps' checks, builds and updates Foxiper, installs Foxiper Real Estate, then opens both apps. Quit Foxiper first if it is running. No `sudo` is needed.
