@@ -52,4 +52,4 @@ In Terminal:
 `npm test`
 # Install Foxiper Real Estate
 
-Double-click `install-real-estate.command` in this folder. It installs dependencies, runs both apps' checks, builds and updates Foxiper, installs Foxiper Real Estate, then opens both apps. Quit Foxiper first if it is running. No `sudo` is needed.
+Double-click `install-real-estate.command` in this folder. It installs dependencies, runs both apps' checks, builds and updates Foxiper, installs Foxiper Real Estate, then opens both apps. Quit Foxiper first if it is running. No `sudo` is needed. Foxiper Real Estate's source is bundled under `packages/foxiperRE/` and is also maintained at [catcude/foxiperRE](https://github.com/catcude/foxiperRE).
