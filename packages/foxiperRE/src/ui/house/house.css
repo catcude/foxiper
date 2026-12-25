@@ -1,0 +1,53 @@
+.house-panel { position: relative; overflow: hidden; min-width: 0; --leaf: #5f9e78; --grass: #86bb85; --sky-top: #a9d3ef; --sky-low: #e6f3fa; --orb: #fff3bf; background: linear-gradient(var(--sky-top), var(--sky-low) 78%); -webkit-app-region: drag; }
+.house-panel[data-sky=dawn] { --sky-top: #a9c5e6; --sky-low: #ffdfc6; --orb: #ffe0a6; }
+.house-panel[data-sky=dusk] { --sky-top: #5f7fae; --sky-low: #f6b795; --orb: #ffd08a; --leaf: #3f7763; --grass: #5f9474; }
+.house-panel[data-sky=night] { --sky-top: #0e1d33; --sky-low: #2f4a66; --orb: #eef1e2; --leaf: #24524d; --grass: #2d5a51; }
+@media (prefers-color-scheme: dark) { .house-panel { --sky-top: #0e1d33; --sky-low: #2f4a66; --orb: #eef1e2; --leaf: #24524d; --grass: #2d5a51; } }
+.orb { position: absolute; width: 54px; height: 54px; border-radius: 50%; background: var(--orb); top: 9%; left: 12%; }
+.cloud { position: absolute; height: 18px; border-radius: 20px; background: #fff; opacity: .75; }
+.cloud::before { content: ''; position: absolute; width: 46%; aspect-ratio: 1; border-radius: 50%; background: inherit; bottom: 0; left: 24%; }
+.cloud.c1 { width: 84px; top: 13%; right: 9%; } .cloud.c2 { width: 56px; top: 22%; left: 5%; opacity: .5; }
+[data-sky=night] .cloud { opacity: .12; }
+@media (prefers-color-scheme: dark) { .cloud { opacity: .12 !important; } }
+.ground { position: absolute; inset: auto 0 0; height: calc(12px + min(100cqw * 1.6, 100cqh - 30px) * .13); background: var(--grass); }
+.house-panel { container-type: size; }
+.house { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); width: min(100cqw - 16px, (100cqh - 42px) * .625); aspect-ratio: 400 / 640; }
+.house > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+.house { --shell: #fbfcfa; --trim: #ffffff; --roof: #2f5b64; --shingle: #264c54; --wood: #a86f45; --cloth: #1f6f6b; }
+@media (prefers-color-scheme: dark) { .house { --shell: #c3cfd0; --trim: #dde5e3; --roof: #234650; --shingle: #1b3a43; --wood: #7f573a; --cloth: #24716d; } }
+.siding { fill: var(--shell); } .boards { stroke: #17313a1c; } .roof { fill: var(--roof); } .shingles { stroke: var(--shingle); stroke-width: 2; }
+.trim { fill: var(--trim); stroke: #17313a40; stroke-width: 1; } .brick { fill: #b5654a; }
+.tree path { stroke: var(--wood); stroke-width: 7; } .tree circle { fill: var(--leaf); }
+.wall { fill: var(--wall); transition: fill 400ms; } .shaft { fill: #17313a22; } .rungs { stroke: var(--wood); stroke-width: 3; fill: none; }
+.glow { fill: #ffc94a; opacity: 0; mix-blend-mode: multiply; transition: opacity 400ms; pointer-events: none; }
+.room.lit .wall { fill: #ffe19a; } .room.lit .glow { opacity: .28; } .room.lit .shade, .room.lit .pane { fill: #ffc94a; }
+.pane { fill: #b9d8e8; } .frame { fill: none; stroke: var(--trim); stroke-width: 3; }
+.wood { fill: var(--wood); } .paper { fill: #fffdf6; stroke: #17313a30; } .metal { fill: none; stroke: #3c525a; stroke-width: 2.6; stroke-linecap: round; } .metal.thin { stroke-width: 1.4; }
+.shade { fill: #7e949a; transition: fill 400ms; } .cabinet { fill: #6f8f96; } .lines { stroke: #17313a70; stroke-width: 1.5; fill: none; }
+.person { fill: #7b9a9c; } .sofa { fill: var(--cloth); } .sofa-line { fill: none; stroke: #0003; stroke-width: 1.5; } .rug { fill: #c9775b; }
+.camera { fill: #24373f; } .lens { fill: #8fc4cf; stroke: #0e1d24; stroke-width: 2; } .mini-roof { fill: var(--roof); } .mini-house { fill: #cfe6f5; } .mini-door { fill: var(--cloth); }
+.sheet { fill: #f3f3ec; stroke: #17313a2e; } .sheet-line { fill: none; stroke: #17313a26; stroke-width: 1.6; stroke-linecap: round; }
+.door { fill: var(--cloth); stroke: var(--trim); stroke-width: 4; } .door-line { fill: none; stroke: #0004; stroke-width: 1.5; } .knob { fill: #f0b84b; }
+.box { fill: #c99a6a; stroke: #0002; } .tape { fill: #e6c79f; }
+.post { fill: #fff; stroke: #17313a40; } .sign { fill: #1f6f6b; } .sign-text { font: 700 8.6px var(--display); fill: #fff; }
+.box-body { fill: #35606a; } .box-line { fill: none; stroke: #0004; stroke-width: 1.6; } .flag { fill: #7e949a; transform-box: fill-box; transform-origin: 0 100%; transform: rotate(90deg); transition: transform 300ms, fill 300ms; }
+.mailbox.up .flag { transform: none; fill: #ffc94a; }
+
+.room-button { position: absolute; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 6px; -webkit-app-region: no-drag; font: 600 14px/1 var(--body); z-index: 2; }
+.room-button:hover { box-shadow: inset 0 0 0 2px #17313a55; } .room-button[aria-current] { box-shadow: inset 0 0 0 3px #17313a; }
+.r-today, .r-settings { box-shadow: none !important; }
+.room-button:focus-visible { outline: 3px solid #17313a; outline-offset: 2px; box-shadow: 0 0 0 7px #fff !important; }
+.plate { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 5px 9px; border-radius: 6px; background: #fff; color: #17313a; box-shadow: 0 0 0 1px #17313a38; transition: background var(--quick), color var(--quick); }
+.r-today .plate { bottom: -13px; } .r-settings .plate { bottom: -6px; }
+.room-button:hover .plate { background: #e0efec; } .room-button[aria-current] .plate { background: #17313a; color: #fff; }
+.n { font-weight: 700; font-variant-numeric: tabular-nums; background: #ffc94a; color: #17313a; min-width: 20px; padding: 3px 5px; margin: -3px -4px -3px 0; border-radius: 4px; text-align: center; }
+
+.walker { position: absolute; width: 14%; transform: translate(-50%, -100%); z-index: 1; pointer-events: none; }
+.walker svg { display: block; width: 100%; } .face.left { transform: scaleX(-1); }
+.walking svg { animation: trot 210ms infinite alternate ease-in-out; }
+@keyframes trot { from { transform: translateY(0) rotate(-2.5deg); } to { transform: translateY(-7%) rotate(2.5deg); } }
+
+/* First open of the day: the dark lifts one room at a time. Amber still only means "needs you". */
+.waking .room { animation: wake 420ms calc(120ms + var(--i) * 190ms) both ease-out; }
+@keyframes wake { from { filter: brightness(.28) saturate(.5); } to { filter: none; } }

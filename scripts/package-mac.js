@@ -36,7 +36,7 @@ fs.mkdirSync(out, { recursive: true });
 fs.rmSync(stage, { recursive: true, force: true });
 fs.mkdirSync(stage, { recursive: true });
 const electronModule = path.join(root, 'node_modules', 'electron');
-fs.cpSync(root, stage, { recursive: true, filter: source => !source.includes(`${path.sep}.git${path.sep}`) && !source.endsWith(`${path.sep}.git`) && !source.endsWith(`${path.sep}.bin`) && !source.startsWith(`${root}${path.sep}foxiperRE`) && !source.startsWith(`${root}${path.sep}work`) && !source.startsWith(`${root}${path.sep}outputs`) && source !== electronModule && !source.startsWith(electronModule + path.sep) });
+fs.cpSync(root, stage, { recursive: true, filter: source => !source.includes(`${path.sep}.git${path.sep}`) && !source.endsWith(`${path.sep}.git`) && !source.endsWith(`${path.sep}.bin`) && !source.startsWith(`${root}${path.sep}foxiperRE`) && !source.startsWith(`${root}${path.sep}packages${path.sep}foxiperRE`) && !source.startsWith(`${root}${path.sep}work`) && !source.startsWith(`${root}${path.sep}outputs`) && source !== electronModule && !source.startsWith(electronModule + path.sep) });
 const app = path.join(out, 'Foxiper.app');
 fs.rmSync(app, { recursive: true, force: true });
 const electronVersion = require(path.join(electronModule, 'package.json')).version;

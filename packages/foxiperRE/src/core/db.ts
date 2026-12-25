@@ -1,0 +1,107 @@
+import { DatabaseSync } from 'node:sqlite';
+
+/** Append only. Each entry runs once, in order; `user_version` records how far a database has got. */
+export const MIGRATIONS: string[] = [
+  `
+  CREATE TABLE contacts (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'other', phone TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', buyer_stage TEXT NOT NULL DEFAULT '',
+    seller_stage TEXT NOT NULL DEFAULT '', next_step TEXT NOT NULL DEFAULT '', next_step_due TEXT, last_contact TEXT,
+    opted_out INTEGER NOT NULL DEFAULT 0, do_not_contact INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
+  );
+  CREATE TABLE permissions (
+    contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE, channel TEXT NOT NULL,
+    status TEXT NOT NULL, obtained_at TEXT, source TEXT, PRIMARY KEY (contact_id, channel)
+  );
+  CREATE TABLE permission_log (
+    id INTEGER PRIMARY KEY, contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE, what TEXT NOT NULL,
+    value TEXT NOT NULL, obtained_at TEXT, source TEXT, at TEXT NOT NULL
+  );
+  CREATE TABLE interactions (
+    id INTEGER PRIMARY KEY, contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE, side TEXT,
+    kind TEXT NOT NULL, happened_at TEXT NOT NULL, raw_note TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '',
+    stated TEXT NOT NULL DEFAULT '[]'
+  );
+  CREATE TABLE properties (
+    id INTEGER PRIMARY KEY, address TEXT NOT NULL, city TEXT NOT NULL DEFAULT '', zip TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+  );
+  CREATE TABLE facts (
+    id INTEGER PRIMARY KEY, property_id INTEGER NOT NULL REFERENCES properties(id) ON DELETE CASCADE, key TEXT NOT NULL,
+    label TEXT NOT NULL, value TEXT NOT NULL, source TEXT NOT NULL, verified INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE listings (
+    id INTEGER PRIMARY KEY, property_id INTEGER NOT NULL UNIQUE REFERENCES properties(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'prep', other_broker TEXT NOT NULL DEFAULT '', other_broker_permission INTEGER NOT NULL DEFAULT 0,
+    agreement_end TEXT, closing_date TEXT
+  );
+  CREATE TABLE deals (
+    id INTEGER PRIMARY KEY, property_id INTEGER REFERENCES properties(id) ON DELETE SET NULL,
+    contact_id INTEGER REFERENCES contacts(id) ON DELETE SET NULL, side TEXT, status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL
+  );
+  CREATE TABLE deadlines (
+    id INTEGER PRIMARY KEY, deal_id INTEGER NOT NULL REFERENCES deals(id) ON DELETE CASCADE, label TEXT NOT NULL, trigger_event TEXT,
+    date TEXT, contract_page INTEGER, clause TEXT, counting_rule TEXT, confirmed_at TEXT
+  );
+  CREATE TABLE tasks (
+    id INTEGER PRIMARY KEY, title TEXT NOT NULL, due TEXT, kind TEXT NOT NULL DEFAULT 'todo',
+    contact_id INTEGER REFERENCES contacts(id) ON DELETE CASCADE, property_id INTEGER REFERENCES properties(id) ON DELETE CASCADE,
+    deal_id INTEGER REFERENCES deals(id) ON DELETE CASCADE, side TEXT, done_at TEXT, created_at TEXT NOT NULL
+  );
+  CREATE TABLE drafts (
+    id INTEGER PRIMARY KEY, type TEXT NOT NULL, purpose TEXT NOT NULL DEFAULT 'marketing',
+    contact_id INTEGER REFERENCES contacts(id) ON DELETE CASCADE, property_id INTEGER REFERENCES properties(id) ON DELETE CASCADE,
+    subject TEXT NOT NULL DEFAULT '', body TEXT NOT NULL, citations TEXT NOT NULL DEFAULT '[]', confirmed TEXT NOT NULL DEFAULT '[]',
+    review TEXT, skill TEXT NOT NULL DEFAULT '', skill_version TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft',
+    approved_by TEXT, approved_at TEXT, approved_hash TEXT, used_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+  );
+  CREATE TABLE proposals (id INTEGER PRIMARY KEY, data TEXT NOT NULL, created_at TEXT NOT NULL);
+  CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE buyer_needs (
+    id INTEGER PRIMARY KEY, contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE, need TEXT NOT NULL, stated_at TEXT
+  );
+  CREATE TABLE showings (
+    id INTEGER PRIMARY KEY, contact_id INTEGER REFERENCES contacts(id) ON DELETE SET NULL,
+    property_id INTEGER REFERENCES properties(id) ON DELETE CASCADE, date TEXT, feedback TEXT NOT NULL DEFAULT '', status TEXT, notes TEXT NOT NULL DEFAULT ''
+  );
+  CREATE TABLE offers (
+    id INTEGER PRIMARY KEY, contact_id INTEGER REFERENCES contacts(id) ON DELETE SET NULL,
+    property_id INTEGER REFERENCES properties(id) ON DELETE CASCADE, date TEXT, status TEXT, notes TEXT NOT NULL DEFAULT ''
+  );
+  CREATE INDEX interactions_contact ON interactions(contact_id, happened_at);
+  CREATE INDEX tasks_open ON tasks(done_at, due);
+  CREATE INDEX facts_property ON facts(property_id);
+  `,
+  `
+  CREATE TABLE groups (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, every_days INTEGER, created_at TEXT NOT NULL);
+  CREATE TABLE group_members (
+    group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE, contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+    PRIMARY KEY (group_id, contact_id)
+  );
+  CREATE INDEX group_members_contact ON group_members(contact_id);
+  ALTER TABLE contacts ADD COLUMN address TEXT NOT NULL DEFAULT '';
+  ALTER TABLE drafts ADD COLUMN group_id INTEGER REFERENCES groups(id) ON DELETE CASCADE;
+  ALTER TABLE drafts ADD COLUMN sent_at TEXT;
+  ALTER TABLE interactions ADD COLUMN to_group INTEGER NOT NULL DEFAULT 0;
+  `,
+];
+
+export function openDb(file: string): DatabaseSync {
+  const db = new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
+  const { user_version: from } = db.prepare('PRAGMA user_version').get() as { user_version: number };
+  if (from > MIGRATIONS.length) {
+    db.close();
+    throw new Error('This data was saved by a newer version of the app. Update the app, then open it again.');
+  }
+  for (let v = from; v < MIGRATIONS.length; v++) {
+    transaction(db, () => { db.exec(MIGRATIONS[v]!); db.exec(`PRAGMA user_version = ${v + 1}`); });
+  }
+  return db;
+}
+
+export function transaction<T>(db: DatabaseSync, fn: () => T): T {
+  if (db.isTransaction) return fn();
+  db.exec('BEGIN IMMEDIATE');
+  try { const r = fn(); db.exec('COMMIT'); return r; }
+  catch (e) { db.exec('ROLLBACK'); throw e; }
+}

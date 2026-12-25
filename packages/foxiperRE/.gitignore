@@ -1,0 +1,14 @@
+node_modules/
+out/
+release/
+dist/
+*.db
+*.db-*
+*.sqlite*
+.env*
+.DS_Store
+test-results/
+playwright-report/
+# client data never belongs in this repo
+/data/
+/backups/

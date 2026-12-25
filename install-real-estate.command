@@ -20,12 +20,16 @@ command -v node >/dev/null 2>&1 || fail "Install Node.js 22.12 or later, then do
 node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=12)?0:1)' || fail "Node.js 22.12 or later is needed."
 xcode-select -p >/dev/null 2>&1 || fail "Install Apple's Command Line Tools with: xcode-select --install"
 command -v npm >/dev/null 2>&1 || fail "npm was not found. Reinstall Node.js, then try again."
-command -v git >/dev/null 2>&1 || fail "Git was not found. Install Apple's Command Line Tools, then try again."
 
-if [ ! -d "$ROOT/foxiperRE/.git" ]; then
-  [ ! -e "$ROOT/foxiperRE" ] || fail "The foxiperRE folder exists but is not a Git checkout. Move it aside, then run this installer again."
-  say "Downloading Foxiper Real Estate…"
-  git clone --depth 1 https://github.com/catcude/foxiperRE.git "$ROOT/foxiperRE" || fail "Foxiper Real Estate couldn't be downloaded. Check your internet and try again."
+REAL_ESTATE_SOURCE="$ROOT/packages/foxiperRE"
+if [ ! -f "$REAL_ESTATE_SOURCE/install.sh" ]; then
+  REAL_ESTATE_SOURCE="$ROOT/foxiperRE"
+  if [ ! -f "$REAL_ESTATE_SOURCE/install.sh" ]; then
+    [ ! -e "$REAL_ESTATE_SOURCE" ] || fail "The foxiperRE folder exists but has no install.sh. Move it aside, then run this installer again."
+    command -v git >/dev/null 2>&1 || fail "Git was not found. Install Apple's Command Line Tools, then try again."
+    say "Downloading Foxiper Real Estate…"
+    git clone --depth 1 https://github.com/catcude/foxiperRE.git "$REAL_ESTATE_SOURCE" || fail "Foxiper Real Estate couldn't be downloaded. Check your internet and try again."
+  fi
 fi
 
 if pgrep -x Foxiper >/dev/null 2>&1; then
@@ -44,7 +48,7 @@ npm run package:mac -- "/private/tmp/foxiper-package-$STAMP" || fail "Foxiper co
 [ -d "$BUILT" ] || fail "The Foxiper app was not created at $BUILT."
 
 say "Installing Foxiper Real Estate…"
-(cd "$ROOT/foxiperRE" && ./install.sh app) || fail "Foxiper Real Estate did not install. See foxiperRE/release/install.log."
+(cd "$REAL_ESTATE_SOURCE" && ./install.sh app) || fail "Foxiper Real Estate did not install. See its release/install.log."
 
 say "Updating Foxiper in your Applications folder…"
 mkdir -p "$APPS" "$BACKUP" || fail "I couldn't prepare the app folders."

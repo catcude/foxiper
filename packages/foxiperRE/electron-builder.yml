@@ -1,0 +1,23 @@
+appId: com.foxiper.realestate
+productName: Foxiper Real Estate
+directories: { output: release, buildResources: build }
+files: [out/**, package.json, THIRD_PARTY_NOTICES.md, "!**/*.map"]
+npmRebuild: false
+publish: null
+mac:
+  target: dir
+  category: public.app-category.business
+  icon: build/icon.png
+  # No Apple developer account: signed only for the Mac that builds it. It isn't meant to be handed to other people.
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+linux: { target: dir, icon: build/icon.png }
+# The installed app can't be turned into a plain script runner or attached to from outside.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  resetAdHocDarwinSignature: true
