@@ -30,12 +30,12 @@ export class Store {
   all(sql: string, ...p: SQLInputValue[]): Row[] { return this.db.prepare(sql).all(...p) as Row[]; }
   one(sql: string, ...p: SQLInputValue[]): Row | undefined { return this.db.prepare(sql).get(...p) as Row | undefined; }
   run(sql: string, ...p: SQLInputValue[]) { return this.db.prepare(sql).run(...p); }
-  private insert(table: string, row: Record<string, SQLInputValue>): number {
+  insert(table: string, row: Record<string, SQLInputValue>): number {
     const k = Object.keys(row);
     return Number(this.run(`INSERT INTO ${table} (${k.join(',')}) VALUES (${k.map(() => '?').join(',')})`, ...Object.values(row)).lastInsertRowid);
   }
   /** `cols` maps the fields a caller may change to their columns. Anything else in the patch is ignored. */
-  private patch(table: string, id: number, patch: Row, cols: Record<string, string>) {
+  patch(table: string, id: number, patch: Row, cols: Record<string, string>) {
     const k = Object.keys(patch).filter(x => cols[x] && patch[x] !== undefined);
     if (!k.length) return;
     const val = (v: any): SQLInputValue => typeof v === 'boolean' ? +v : v !== null && typeof v === 'object' ? JSON.stringify(v) : v;
@@ -47,7 +47,7 @@ export class Store {
     const hits = texts.flatMap(t => t ? scanSensitive(t) : []);
     if (hits.length) throw new UserError(`I can’t keep ${[...new Set(hits.map(h => h.what))].join(' or ')}. Take out "${hits[0]!.quote}" and save again.`, 'sensitive');
   }
-  private day(v: string | null | undefined, what: string) {
+  day(v: string | null | undefined, what: string) {
     if (v && !isDay(v)) throw new UserError(`${what} isn’t a real date.`);
     return v || null;
   }
@@ -117,7 +117,13 @@ export class Store {
     });
     return this.getContact(id);
   }
-  deleteContact(id: number) { this.run('DELETE FROM contacts WHERE id = ?', id); }
+  deleteContact(id: number) {
+    this.tx(() => {
+      // Homes a buyer toured or bid on say something about that buyer, so they go too. A deal stays: it is a business record.
+      for (const t of ['showings', 'offers']) this.run(`DELETE FROM ${t} WHERE contact_id = ? AND property_id IS NULL`, id);
+      this.run('DELETE FROM contacts WHERE id = ?', id);
+    });
+  }
 
   setPermission(id: number, channel: Channel, status: PermissionStatus, obtainedAt: string | null, source: string | null): Contact {
     if (!CHANNELS.includes(channel) || !['unknown', 'yes', 'no'].includes(status)) throw new UserError('That isn’t a permission I know.');
@@ -249,7 +255,7 @@ export class Store {
     return {
       id: r.id, address: r.address, city: r.city, zip: r.zip, createdAt: r.created_at,
       facts: this.all('SELECT * FROM facts WHERE property_id = ? ORDER BY id', id).map(f => ({ id: f.id, propertyId: id, key: f.key, label: f.label, value: f.value, source: f.source, verified: !!f.verified })),
-      listing: { id: l.id, propertyId: id, status: l.status, otherBroker: l.other_broker, otherBrokerPermission: !!l.other_broker_permission, agreementEnd: l.agreement_end, closingDate: l.closing_date },
+      listing: { id: l.id, propertyId: id, status: l.status, otherBroker: l.other_broker, otherBrokerPermission: !!l.other_broker_permission, agreementEnd: l.agreement_end, closingDate: l.closing_date, sellerId: l.seller_id },
     };
   }
   addProperty(p: { address: string; city?: string; zip?: string }): PropertyDetail {
@@ -277,7 +283,7 @@ export class Store {
   updateListing(propertyId: number, p: Partial<Listing>): PropertyDetail {
     this.day(p.agreementEnd, 'The agreement end date'); this.day(p.closingDate, 'The closing date');
     this.patch('listings', this.getProperty(propertyId).listing.id, p, {
-      status: 'status', otherBroker: 'other_broker', otherBrokerPermission: 'other_broker_permission', agreementEnd: 'agreement_end', closingDate: 'closing_date',
+      status: 'status', otherBroker: 'other_broker', otherBrokerPermission: 'other_broker_permission', agreementEnd: 'agreement_end', closingDate: 'closing_date', sellerId: 'seller_id',
     });
     return this.getProperty(propertyId);
   }

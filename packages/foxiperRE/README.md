@@ -13,7 +13,7 @@ A desktop app for a licensed Texas agent, opened from Foxiper. Records stay in a
 ```
 npm ci
 npm test            # rules and the Foxiper link
-npm run test:e2e    # the real window, with a stand-in model
+npm run test:e2e    # the real window, with a stand-in model. On Linux without a screen: xvfb-run -a npm run test:e2e
 npm run dev
 ```
 

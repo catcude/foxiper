@@ -90,12 +90,25 @@ Use made-up people.
 13. Make a backup, delete a made-up person, restore, and check they are back.
 14. Make a group with two test addresses of your own. Approve a group email and press **Open in email**. Check that both addresses land in Bcc and the whole text arrives.
 15. Export one contact as a vCard from the Contacts app and import it.
+16. In Deals, add a made-up contract PDF with Ollama running. Time it. Compare every date with the PDF, then look at **Other dates I found**. Note anything missing from both.
+17. Fill in a blank contract form with made-up details, once in Preview and once through your e-signature service, and add both. Check that typed values show up in the clauses.
+18. Quit Ollama and add a contract. Every date should still be listed, and **Add a date by hand** should work.
+19. Confirm a date, quit the app, open it, and check Today.
+20. Settings, **Show me around**. Watch the tour through once, then turn on Reduce Motion in System Settings and check that each step waits.
 
 If something fails, write down which number and what it said. Leave out names, notes and tokens. If Foxiper is broken, take the button out as described under Remove.
 
 ## Update
 
-Press **Back up now** in Settings. Then, in `~/foxiper-realestate`: `git pull`, `./install.sh`. Records are outside the app, so replacing it leaves them alone. The database upgrades itself on first open. Check that a person she knows is still there.
+Paste this into Codex with Luna:
+
+> If ~/foxiper-update doesn't exist, clone https://github.com/catcude/foxiper.git there. Then follow AGENTS.md in that folder to update Foxiper Real Estate.
+
+`AGENTS.md`, at the top of the `catcude/foxiper` repo, holds the steps, and they work by hand in Terminal too. Press **Back up now** in Settings first. The update uses its own folder, `~/foxiper-update`, so other checkouts and any changes in them are left alone.
+
+`install.sh` updates the copy of the app that is already there. It looks in the home Applications folder first, then `/Applications`, which is the order Foxiper's button uses. If a second copy exists, it says where and leaves it alone.
+
+Records are outside the app, so replacing it leaves them alone. `install.sh` also copies them to `before-install` first. The database upgrades itself on first open, and after that an older version of the app can't open it. To go back, put the old app and the copied `desk.db` back from `before-install`. Check that a person she knows is still there.
 
 ## Remove
 

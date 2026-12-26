@@ -24,6 +24,8 @@ export const TOOLS = {
   get_today: tool(z.strictObject({}), h => {
     const t = todayView(h.desk.store), waiting = h.desk.store.drafts().filter(d => d.status === 'draft').length;
     return { date: t.today, contact: t.queue.slice(0, 5).map(q => ({ name: q.name, reason: q.reason })), tasks: t.due.slice(0, 8).map(x => ({ title: x.title, due: x.due, person: x.contactName })), drafts_waiting: waiting,
+      // Only dates she confirmed. Names and clauses from a contract stay in the app.
+      dates: h.desk.dates(7).slice(0, 8).map(x => ({ what: x.label, date: x.date, about: x.kind === 'deadline' ? x.who : undefined })),
       listings: h.desk.store.properties().slice(0, 12).map(p => ({ property_id: p.id, address: p.address })) };
   }),
   add_note: tool(z.strictObject({ text: z.string().min(1).max(6000), contact_id: id.optional() }), async (h, i) => {

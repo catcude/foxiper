@@ -2,6 +2,9 @@ appId: com.foxiper.realestate
 productName: Foxiper Real Estate
 directories: { output: release, buildResources: build }
 files: [out/**, package.json, THIRD_PARTY_NOTICES.md, "!**/*.map"]
+extraResources:
+  - { from: node_modules/unpdf/LICENSE, to: licenses/unpdf/LICENSE }
+  - { from: node_modules/unpdf/dist/licenses, to: licenses/unpdf }
 npmRebuild: false
 publish: null
 mac:

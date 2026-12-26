@@ -5,9 +5,9 @@ import { Fox } from './Fox.tsx';
 
 type Room = Exclude<Screen, 'settings'>;
 export type Waiting = Record<Screen, number>;
-export const ROOMS: { id: Room; label: string; later?: boolean }[] = [
+export const ROOMS: { id: Room; label: string }[] = [
   { id: 'today', label: 'Today' }, { id: 'people', label: 'People' }, { id: 'listings', label: 'Listings' },
-  { id: 'deals', label: 'Deals', later: true }, { id: 'sides', label: 'Buyers & Sellers', later: true },
+  { id: 'deals', label: 'Deals' }, { id: 'sides', label: 'Buyers & Sellers' },
 ];
 /** Where each room sits on the 400 by 640 drawing, and where the fox stands in it. */
 const PLACE: Record<Screen, { box: [number, number, number, number]; fox: [number, number] }> = {
@@ -26,12 +26,25 @@ export function skyNow(d = new Date()): 'dawn' | 'day' | 'dusk' | 'night' {
 export function House({ screen, waiting, waking, go }: { screen: Screen; waiting: Waiting; waking: boolean; go(s: Screen): void }) {
   const [sky, setSky] = useState(skyNow);
   useEffect(() => { const t = setInterval(() => setSky(skyNow()), 60_000); return () => clearInterval(t); }, []);
-  const lit = (r: Screen) => (waiting[r] ? 'room lit' : 'room');
   return (
     <nav className={`house-panel${waking ? ' waking' : ''}`} data-sky={sky} aria-label="Rooms">
       <div className="orb" /><div className="cloud c1" /><div className="cloud c2" />
       <div className="ground" />
       <div className="house">
+        <HouseArt waiting={waiting} />
+
+        <Walker screen={screen} />
+        {ROOMS.map(r => <RoomButton key={r.id} id={r.id} label={r.label} here={screen === r.id} n={waiting[r.id]} go={go} />)}
+        <RoomButton id="settings" label="Settings" here={screen === 'settings'} n={waiting.settings} go={go} />
+      </div>
+    </nav>
+  );
+}
+
+/** The drawing alone, with no buttons. The tutorial uses it too. */
+export function HouseArt({ waiting }: { waiting: Waiting }) {
+  const lit = (r: Screen) => (waiting[r] ? 'room lit' : 'room');
+  return (
         <svg viewBox="0 0 400 640" aria-hidden="true" focusable="false">
           {/* Trees and chimney */}
           <g className="tree"><path d="M18 560v-52" /><circle cx="18" cy="492" r="26" /><circle cx="2" cy="508" r="18" /></g>
@@ -70,20 +83,26 @@ export function House({ screen, waiting, waking, go }: { screen: Screen; waiting
             <path className="metal" d="m274 350-10 36M274 350l10 36M274 350v36" /><path className="camera" d="M260 330h27v20h-27zM266 325h9v5h-9z" /><circle className="lens" cx="274" cy="340" r="6" />
             <path className="glow" d="M218 246h138v140H218z" />
           </g>
-          {/* Deals: office under dust sheets */}
+          {/* Deals: office with the contract on the desk and the dates on the wall */}
           <g className={lit('deals')} style={{ '--i': 3, '--wall': 'var(--wall-d)' } as CSSProperties}>
             <path className="wall" d="M44 402h138v144H44z" />
-            <path className="sheet" d="M52 546c2-22 0-38 5-50 14-5 58-5 70 0 5 12 3 28 6 50-7-5-10 0-16 0s-9-5-16 0-11-4-17 0-10-5-16 0-9-3-16 0z" /><path className="sheet-line" d="M66 500c-3 14-1 30-4 40M92 498c2 14-1 30 1 42M116 500c4 12 1 28 5 40" />
-            <path className="sheet" d="M62 442h42v32c-7 4-12-1-20 1s-15 2-22-1z" /><path className="sheet-line" d="M74 443v30M92 443v31" />
+            <path className="metal" d="M113 402v12" /><path className="shade" d="M101 414h24l6 12H95z" />
+            <path className="paper" d="M56 434h46v42H56z" /><path className="cal-top" d="M56 434h46v10H56z" /><path className="lines" d="M56 455h46M56 465.5h46M67.5 444v32M79 444v32M90.5 444v32" /><path className="cal-day" d="M79.7 456h10.2v9H79.7z" />
+            <path className="wood" d="M124 456h46v5h-46z" /><path className="binder b1" d="M128 436h8v20h-8z" /><path className="binder b2" d="M137 432h8v24h-8z" /><path className="binder b3" d="M146 438h8v18h-8z" />
+            <path className="wood" d="M52 504h92v6H52zM58 510h5v36h-5z" /><path className="cabinet" d="M108 510h32v36h-32z" /><path className="lines" d="M108 528h32M121 519h6M121 537h6" />
+            <path className="paper" d="M74 496h30v8H74zM78 491h30v5H78z" /><path className="pen" d="m112 502 12-9 2 2-12 9z" />
             <path className="glow" d="M44 402h138v144H44z" />
           </g>
-          {/* Buyers & Sellers: front hall, boxes still packed */}
+          {/* Buyers & Sellers: front hall, a door for each side and keys on the hooks */}
           <g className={lit('sides')} style={{ '--i': 4, '--wall': 'var(--wall-e)' } as CSSProperties}>
             <path className="wall" d="M218 402h138v144H218z" />
-            <path className="door" d="M300 444h44v102h-44z" /><path className="door-line" d="M307 452h30v26h-30zM307 486h30v44h-30z" /><circle className="knob" cx="338" cy="498" r="2.6" />
-            <path className="box" d="M250 516h44v30h-44zM256 490h32v26h-32z" /><path className="tape" d="M269 516h6v30h-6zM269 490h6v26h-6z" />
+            <path className="metal" d="M287 402v12" /><path className="shade" d="M275 414h24l6 12h-36z" />
+            <path className="door" d="M304 444h42v102h-42z" /><path className="door-line" d="M311 452h28v26h-28zM311 486h28v44h-28z" /><circle className="knob" cx="340" cy="498" r="2.6" />
+            <path className="wood" d="M230 444h54v6h-54z" /><g className="keys"><circle cx="240" cy="459" r="4" /><path d="M240 463v12h4M240 470h3" /><circle cx="257" cy="459" r="4" /><path d="M257 463v12h4M257 470h3" /><circle cx="274" cy="459" r="4" /><path d="M274 463v12h4M274 470h3" /></g>
+            <path className="wood" d="M228 512h62v6h-62zM233 518h5v28h-5zM280 518h5v28h-5z" /><path className="sofa" d="M230 505h58v7h-58z" /><path className="mat" d="M300 542h50v4h-50z" />
             <path className="glow" d="M218 402h138v144H218z" />
           </g>
+
 
           {/* Stairs and floors */}
           <path className="shaft" d="M184 238h32v308h-32z" /><path className="rungs" d="M190 238v308M210 238v308M190 256h20M190 274h20M190 292h20M190 310h20M190 328h20M190 346h20M190 364h20M190 382h20M190 400h20M190 418h20M190 436h20M190 454h20M190 472h20M190 490h20M190 508h20M190 526h20" />
@@ -93,20 +112,14 @@ export function House({ screen, waiting, waking, go }: { screen: Screen; waiting
           <text className="sign-text" x="77" y="602" textAnchor="middle">Foxiper</text><text className="sign-text" x="77" y="613" textAnchor="middle">Real Estate</text>
           <g className={waiting.settings ? 'mailbox up' : 'mailbox'}><path className="post" d="M343 594h7v40h-7z" /><path className="box-body" d="M322 596v-16c0-8 5-12 12-12h28c7 0 12 4 12 12v16z" /><path className="box-line" d="M346 596v-16c0-8-5-12-12-12" /><path className="flag" d="M364 584v-24h12v8h-9v16z" /></g>
         </svg>
-
-        <Walker screen={screen} />
-        {ROOMS.map(r => <RoomButton key={r.id} id={r.id} label={r.label} later={r.later} here={screen === r.id} n={waiting[r.id]} go={go} />)}
-        <RoomButton id="settings" label="Settings" here={screen === 'settings'} n={waiting.settings} go={go} />
-      </div>
-    </nav>
   );
 }
 
-function RoomButton({ id, label, later, here, n, go }: { id: Screen; label: string; later?: boolean; here: boolean; n: number; go(s: Screen): void }) {
+function RoomButton({ id, label, here, n, go }: { id: Screen; label: string; here: boolean; n: number; go(s: Screen): void }) {
   const [x, y, w, h] = PLACE[id].box;
-  const rest = later ? ', coming later' : !n ? '' : id === 'settings' ? ` ${n === 1 ? 'thing' : 'things'} to fill in` : ' waiting for you';
+  const rest = !n ? '' : id === 'settings' ? ` ${n === 1 ? 'thing' : 'things'} to fill in` : ' waiting for you';
   return (
-    <button type="button" className={`room-button r-${id}`} aria-current={here ? 'page' : undefined} title={later ? 'Coming later' : undefined} onClick={() => go(id)}
+    <button type="button" className={`room-button r-${id}`} aria-current={here ? 'page' : undefined} onClick={() => go(id)}
       style={{ left: pc(x, 400), top: pc(y, 640), width: pc(w, 400), height: pc(h, 640) }}>
       <span className="plate">{label}{n > 0 && <>{' '}<b className="n">{n}</b></>}{rest && <span className="sr">{rest}</span>}</span>
     </button>

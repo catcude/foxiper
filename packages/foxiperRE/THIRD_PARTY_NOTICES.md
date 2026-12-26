@@ -55,6 +55,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## PDF reading
+
+unpdf (MIT, Copyright (c) 2023-PRESENT Johann Schopplich) bundles Mozilla's PDF.js (Apache License 2.0). Their license files ship inside the app, under `Contents/Resources/licenses/unpdf`.
+
 ## Fonts
 
 Gabarito and Instrument Sans are bundled under the SIL Open Font License 1.1. Their license files ship in `node_modules/@fontsource/gabarito` and `node_modules/@fontsource-variable/instrument-sans`.

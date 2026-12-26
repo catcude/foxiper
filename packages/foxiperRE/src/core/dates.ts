@@ -80,3 +80,37 @@ export function resolvePhrase(phrase: string, today: string): string | null {
   if (/\bnext week\b/.test(s)) return addDays(today, (8 - now.getDay()) % 7 || 7);
   return null;
 }
+
+export type Counting = 'fixed' | 'calendar' | 'business';
+const weekend = (day: string) => { const n = parseDay(day)!.getDay(); return n === 0 || n === 6; };
+export const weekday = (day: string) => { const w = DAYS[parseDay(day)!.getDay()]!; return w[0]!.toUpperCase() + w.slice(1); };
+export const isWeekend = weekend;
+/**
+ * The day after the trigger is day 1. `skip` holds holidays she entered; the app doesn't know any by itself.
+ * Moving off a weekend only makes sense going forward, so it is ignored for "days before".
+ */
+export function countDays(trigger: string, days: number, o: { direction: 'after' | 'before'; rule: Counting; moveWeekend: boolean; skip: string[] }): string {
+  const off = (d: string) => weekend(d) || o.skip.includes(d), step = o.direction === 'before' ? -1 : 1;
+  let d = trigger;
+  if (o.rule === 'business') for (let left = days; left > 0;) { d = addDays(d, step); if (!off(d)) left--; }
+  else d = addDays(trigger, step * days);
+  if (o.moveWeekend && step === 1) while (off(d)) d = addDays(d, 1);
+  return d;
+}
+/** A date as a contract writes it. No year, no date: a year is never assumed. */
+export function contractDate(words: string): string | null {
+  const s = words.toLowerCase().replace(/\s+/g, ' ').trim(), names = MONTHS.map(x => `${x.slice(0, 3)}(?:${x.slice(3)})?`).join('|');
+  const make = (y: string, month: number, day: string) => {
+    const digits = y.replace(/\s/g, ''), d = `${digits.length === 2 ? `20${digits}` : digits}-${String(month).padStart(2, '0')}-${day.padStart(2, '0')}`;
+    return isDay(d) ? d : null;
+  };
+  const month = (x: string) => MONTHS.findIndex(n => n.startsWith(x.slice(0, 3))) + 1;
+  let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (m) return make(m[1]!, +m[2]!, m[3]!);
+  m = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})$/.exec(s);
+  if (m) return make(m[3]!, +m[1]!, m[2]!);
+  m = new RegExp(`^(${names}|sept)\\.? (\\d{1,2})(?:st|nd|rd|th)?[, ]+(\\d{2} ?\\d{2})$`).exec(s);
+  if (m) return make(m[3]!, month(m[1]!), m[2]!);
+  m = new RegExp(`^(\\d{1,2})(?:st|nd|rd|th)? (?:day of )?(${names}|sept)[, ]+(\\d{2} ?\\d{2})$`).exec(s);
+  return m ? make(m[3]!, month(m[2]!), m[1]!) : null;
+}

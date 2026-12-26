@@ -29,8 +29,8 @@ export function useCall<K extends keyof WindowApi>(name: K, ...arg: Arg<K>) {
   return { data, error, reload: load };
 }
 
-export interface App { go(screen: Screen, record?: number | null): void; say(message: string, tone?: 'ok' | 'bad'): void }
-export const AppContext = createContext<App>({ go() {}, say() {} });
+export interface App { tour(): void; go(screen: Screen, record?: number | null): void; say(message: string, tone?: 'ok' | 'bad'): void }
+export const AppContext = createContext<App>({ tour() {}, go() {}, say() {} });
 export const useApp = () => useContext(AppContext);
 
 /** Runs an action from a button: tracks whether it's busy and says what went wrong. */
@@ -60,6 +60,7 @@ export function showDay(day: string | null): string {
   if (n === -1) return 'Yesterday';
   return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
 }
+export const clock = (t: string) => (t ? new Date(`2000-01-01T${t}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '');
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

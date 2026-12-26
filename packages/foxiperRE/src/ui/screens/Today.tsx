@@ -4,7 +4,7 @@ import { Button, Check } from '../components/bits.tsx';
 import { DraftEditor } from '../components/DraftEditor.tsx';
 import { StayInTouch } from '../components/Touch.tsx';
 import { ProposalCard } from '../components/ProposalCard.tsx';
-import { call, count, KIND, showDay, useAction, useApp, useCall } from '../lib.tsx';
+import { call, clock, count, KIND, showDay, useAction, useApp, useCall } from '../lib.tsx';
 
 const hello = () => { const h = new Date().getHours(); return h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 
@@ -49,6 +49,13 @@ export function Today() {
           {people > 12 && <p className="hint">And {people - 12} more in <button type="button" className="link" onClick={() => go('people')}>People</button>.</p>}
         </section>
       )}
+      {data.dates.length > 0 && <section>
+        <h2>Dates coming up</h2>
+        <ul className="tasks dates">{data.dates.map(d => <li key={`${d.kind}${d.id}`}>
+          {d.kind === 'deadline' ? <button type="button" className="tick" aria-label={`Done: ${d.label}`} onClick={() => run('done', () => call('dateDone', { id: d.id, done: true }), 'Done.')}><Check /></button> : <span className="dot" aria-hidden="true" />}
+          <div><button type="button" className="name" onClick={() => go(d.open.screen, d.open.record)}>{d.label}</button><span className="hint">{[d.who, d.kind === 'deadline' && 'Contract date', d.time && (/^\d\d:\d\d$/.test(d.time) ? clock(d.time) : d.time)].filter(Boolean).join(' · ')}</span>{d.changing && <span className="late">A change to this is waiting in Deals.</span>}</div>
+          <span className={d.date < data.today ? 'when late' : 'when'}>{d.date < data.today && d.kind !== 'showing' ? `Overdue, ${showDay(d.date)}` : showDay(d.date)}</span></li>)}</ul>
+      </section>}
       <StayInTouch people={data.queue.filter(q => q.kind === 'quiet')} reach={data.reach} />
       <section>
         <h2>To do</h2>

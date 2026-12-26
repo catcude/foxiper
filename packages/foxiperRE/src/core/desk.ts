@@ -1,4 +1,5 @@
-import { resolvePhrase } from './dates.ts';
+import { addDays, resolvePhrase } from './dates.ts';
+import { Deals } from './deals.ts';
 import { evaluateDraft, fullText, needsReview, reviewHash, signature } from './gate/evaluate.ts';
 import { checkRemarks } from './gate/remarks.ts';
 import { removeSensitive, scanSensitive } from './gate/sensitive.ts';
@@ -7,6 +8,8 @@ import { normal } from './gate/text.ts';
 import type { Model } from './model/adapter.ts';
 import { CopySchema, FollowUpSchema, NoteSchema, ReviewSchema } from './model/schemas.ts';
 import { SKILLS } from './model/skills.ts';
+import { Lists } from './lists.ts';
+import { Sides } from './sides.ts';
 import type { Store } from './store.ts';
 import { UserError, type AdType, type Contact, type Draft, type DraftView, type NameMatch, type Proposal, type ProposedTask, type Purpose, type Side } from './types.ts';
 
@@ -15,8 +18,22 @@ const last = (name: string) => name.trim().split(/\s+/).at(-1)!.toLowerCase();
 
 /** Everything the window and Foxiper can ask for that takes more than one read or write. */
 export class Desk {
-  constructor(private getStore: () => Store, private model: Model) {}
+  readonly lists: Lists; readonly deals: Deals; readonly sides: Sides;
+  constructor(private getStore: () => Store, private model: Model) {
+    this.lists = new Lists(getStore); this.deals = new Deals(getStore, model, this.lists); this.sides = new Sides(getStore, model, this);
+  }
   get store() { return this.getStore(); }
+
+  /** Contract dates she has confirmed, showings and offer answers, soonest first. */
+  dates(ahead = 14) {
+    const until = addDays(this.store.today(), ahead);
+    return [
+      ...this.deals.upcoming(until).map(d => ({ kind: 'deadline' as const, id: d.id, date: d.date, time: d.time, label: d.label, who: d.deal as string | null, open: { screen: 'deals' as const, record: d.dealId as number | null }, changing: d.changing })),
+      ...this.sides.upcoming(until).map(x => ({ kind: x.kind, id: x.id, date: x.date, time: x.time, label: x.label, who: x.who, open: { screen: 'sides' as const, record: x.contactId }, changing: false })),
+    ].sort((a, b) => a.date.localeCompare(b.date));
+  }
+  /** One for each deal with something to check, and one for each contract date due by the day after tomorrow. */
+  dealsWaiting() { return this.deals.list().filter(d => d.waiting).length + this.deals.upcoming(addDays(this.store.today(), 2)).length; }
 
   // ---- names
   /** Everyone a written name could mean. "The Garcias" matches every Garcia; the app never picks for her. */
@@ -93,12 +110,17 @@ export class Desk {
   // ---- drafts
   view(d: Draft): DraftView {
     const s = this.store, contact = d.contactId ? s.getContact(d.contactId) : null, property = d.propertyId ? s.getProperty(d.propertyId) : null, settings = s.settings();
-    const history = contact ? this.history(contact).map(i => `${i.date} ${i.note} ${i.summary}`).concat(s.tasks('t.contact_id = ?', contact.id).map(t => `${t.title} ${t.due ?? ''}`)).join('\n') : undefined;
+    const history = contact ? this.history(contact).map(i => `${i.date} ${i.note} ${i.summary}`).concat(s.tasks('t.contact_id = ?', contact.id).map(t => `${t.title} ${t.due ?? ''}`)).concat(property ? this.heard(property.id) : []).join('\n') : undefined;
     const recipients = d.groupId ? s.recipients(d.groupId).to.length : null;
     return {
       ...d, groupName: d.groupId ? s.getGroup(d.groupId).name : null, recipients, check: evaluateDraft(d, { settings, today: s.today(), contact, property, history, recipients: recipients ?? undefined }), signature: signature(d.type, settings, property),
       contactName: contact?.name ?? null, address: property?.address ?? null,
     };
+  }
+  /** What a weekly update may count or quote. */
+  private heard(propertyId: number): string[] {
+    const list = this.sides.showings({ propertyId }).filter(x => x.status === 'done');
+    return [...list.map((x, i) => `${i + 1} ${x.date} ${x.liked} ${x.concerns} ${x.feedback}`), this.store.getProperty(propertyId).address];
   }
   private history(c: Contact) { return this.store.interactions(c.id).slice(0, 6).map(i => ({ date: i.happenedAt, side: i.side, note: i.rawNote.slice(0, 900), summary: i.summary })); }
 
@@ -205,6 +227,6 @@ export class Desk {
 }
 
 /** The app signs messages itself, so a goodbye the model added would make two. */
-const unsigned = (body: string) => body.trim().replace(/\n+(?:take care|best|best regards|warm regards|warmly|regards|sincerely|cheers|thanks|thank you|talk soon|stay warm|yours)[,.!]?[ \t]*(?:\n[^\n]{0,60}){0,3}$/i, '').trim();
+export const unsigned = (body: string) => body.trim().replace(/\n+(?:take care|best|best regards|warm regards|warmly|regards|sincerely|cheers|thanks|thank you|talk soon|stay warm|yours)[,.!]?[ \t]*(?:\n[^\n]{0,60}){0,3}$/i, '').trim();
 
 const sideOf = (c: Contact): Side | null => (c.role === 'buyer' || c.role === 'seller' ? c.role : null);

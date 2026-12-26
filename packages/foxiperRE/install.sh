@@ -33,7 +33,7 @@ case "$MODE" in app|connect|all) ;; *) stop "I don't know \"$MODE\"" "Use: ./ins
 [ "$(id -u)" != 0 ] || stop "Don't use sudo" "Run it as the person who will use the app."
 
 install_app() {
-  local major arch flag built dest n
+  local major arch flag built dest mine all other n
   major=$(sw_vers -productVersion | cut -d. -f1)
   [ "$major" -ge 13 ] || stop "macOS 13 or later is needed" "Update macOS first."
   xcode-select -p >/dev/null 2>&1 || stop "Apple's command line tools are missing" "Run: xcode-select --install   Press Install, wait, then run this again."
@@ -62,7 +62,10 @@ install_app() {
     cp -p "$DATA"/desk.db* "$KEEP/" || stop "Couldn't copy her records" "Nothing was replaced. Check free space."
     ok "copied her records first"
   fi
-  dest=/Applications; [ -w "$dest" ] || { dest="$HOME/Applications"; mkdir -p "$dest"; }
+  # Update the copy that is already there. Foxiper's button looks in her own Applications folder first, so that one wins.
+  mine="$HOME/Applications"; all="${FRE_APPLICATIONS:-/Applications}"
+  if [ -d "$mine/$APP.app" ]; then dest=$mine; elif [ -w "$all" ]; then dest=$all; else dest=$mine; mkdir -p "$dest"; fi
+  for other in "$mine" "$all"; do [ "$other" != "$dest" ] && [ -d "$other/$APP.app" ] && note "another copy is in $other. I left it alone. The new one is in $dest."; done
   # Keep one old copy of the app, not one per update. Records are never deleted here.
   [ -d "$dest/$APP.app" ] && rm -rf "$DATA"/before-install/*/"$APP.app"
   [ -d "$dest/$APP.app" ] && { mv "$dest/$APP.app" "$KEEP/" || stop "Couldn't move the old app aside" "Quit it, then run this again."; }

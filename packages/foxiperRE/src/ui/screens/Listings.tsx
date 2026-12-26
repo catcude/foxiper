@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AdType, Fact, FactSource, ListingStatus, PropertyDetail } from '../../core/types.ts';
 import { Button, Dialog, Field, Tick } from '../components/bits.tsx';
+import { Checklist } from '../components/Checklist.tsx';
 import { DraftEditor } from '../components/DraftEditor.tsx';
 import { call, count, DRAFT, useAction, useCall } from '../lib.tsx';
 import { Inline } from './People.tsx';
@@ -37,7 +38,7 @@ function AddProperty({ close, done }: { close(): void; done(p: PropertyDetail): 
 function PropertyView({ id, gone }: { id: number; gone(): void }) {
   const { data } = useCall('property', { id }), { busy, run } = useAction(), [pick, setPick] = useState<AdType[]>(['mls']), [removing, setRemoving] = useState(false);
   if (!data) return <div aria-busy="true" />;
-  const { property: p, drafts } = data, l = p.listing, ready = p.facts.filter(f => f.verified).length;
+  const { property: p, drafts, launch } = data, l = p.listing, ready = p.facts.filter(f => f.verified).length;
   const upd = (patch: Partial<typeof l>) => run('listing', () => call('updateListing', { propertyId: id, patch }));
   return (
     <>
@@ -66,6 +67,7 @@ function PropertyView({ id, gone }: { id: number; gone(): void }) {
         {ready < 3 && <p className="hint">Check at least three facts first. You have {ready}.</p>}
         {drafts.map(d => <DraftEditor key={d.id} draft={d} />)}
       </section>
+      <Checklist title="Listing launch" kind="launch" owner={{ propertyId: id }} list={launch} intro="From signed agreement to live listing." />
       <p className="row end">{removing ? <><span>Delete {p.address}, its facts and drafts?</span><Button look="danger" onClick={async () => { if (await run('delete', () => call('deleteProperty', { id }), 'Deleted.')) gone(); }}>Delete</Button><Button look="quiet" onClick={() => setRemoving(false)}>Keep</Button></> : <Button look="quiet" onClick={() => setRemoving(true)}>Delete this property</Button>}</p>
     </>
   );

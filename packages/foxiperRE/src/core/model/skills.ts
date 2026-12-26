@@ -1,10 +1,14 @@
+import contractDates from '../../../skills/contract-dates.md?raw';
+import contractParties from '../../../skills/contract-parties.md?raw';
 import fairHousing from '../../../skills/fair-housing-review.md?raw';
 import followUp from '../../../skills/follow-up.md?raw';
 import groupEmail from '../../../skills/group-email.md?raw';
 import leadQuestions from '../../../skills/lead-questions.md?raw';
 import listingCopy from '../../../skills/listing-copy.md?raw';
 import noteToTasks from '../../../skills/note-to-tasks.md?raw';
+import pricePoints from '../../../skills/price-points.md?raw';
 import seasons from '../../../skills/seasons.md?raw';
+import sellerUpdate from '../../../skills/seller-update.md?raw';
 
 export interface Skill { name: string; version: string; text: string }
 function load(raw: string): Skill {
@@ -14,6 +18,7 @@ function load(raw: string): Skill {
 }
 export const SKILLS = {
   'fair-housing-review': load(fairHousing), 'follow-up': load(followUp), 'group-email': load(groupEmail), 'listing-copy': load(listingCopy), 'note-to-tasks': load(noteToTasks),
+  'contract-dates': load(contractDates), 'contract-parties': load(contractParties), 'price-points': load(pricePoints), 'seller-update': load(sellerUpdate),
 };
 export type SkillName = keyof typeof SKILLS;
 
