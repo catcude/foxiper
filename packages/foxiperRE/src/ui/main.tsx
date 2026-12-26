@@ -15,15 +15,18 @@ import { People } from './screens/People.tsx';
 import { Settings } from './screens/Settings.tsx';
 import { Sides } from './screens/Sides.tsx';
 import { Today } from './screens/Today.tsx';
+import { Tutorial } from './screens/Tutorial.tsx';
 
 const NONE: Waiting = { today: 0, people: 0, listings: 0, deals: 0, sides: 0, settings: 0 };
 
 function App() {
-  const [at, setAt] = useState<Go & { n: number }>({ screen: 'today', record: null, n: 0 }), [toast, setToast] = useState<{ text: string; bad: boolean; n: number } | null>(null), [waking, setWaking] = useState(false);
+  const [at, setAt] = useState<Go & { n: number }>({ screen: 'today', record: null, n: 0 }), [toast, setToast] = useState<{ text: string; bad: boolean; n: number } | null>(null), [waking, setWaking] = useState(false), [touring, setTouring] = useState(false);
   const { data: home, error } = useCall('home'), work = useRef<HTMLElement>(null), moved = useRef(false);
-  const go = useCallback((screen: Screen, record: number | null = null) => { moved.current = true; setAt(a => ({ screen, record, n: a.n + 1 })); setToast(t => (t?.bad ? t : null)); }, []);
+  const go = useCallback((screen: Screen, record: number | null = null) => { moved.current = true; setTouring(false); setAt(a => ({ screen, record, n: a.n + 1 })); setToast(t => (t?.bad ? t : null)); }, []);
   const say = useCallback((text: string, tone: 'ok' | 'bad' = 'ok') => setToast(t => ({ text, bad: tone === 'bad', n: (t?.n ?? 0) + 1 })), []);
-  const app = useMemo<AppApi>(() => ({ go, say }), [go, say]);
+  // A page of Settings, not a room of its own, so Foxiper's open_app can't be asked for it.
+  const tour = useCallback(() => { go('settings'); setTouring(true); }, [go]);
+  const app = useMemo<AppApi>(() => ({ tour, go, say }), [tour, go, say]);
 
   useEffect(() => {
     const off = window.fre.on('go', (g: Go) => go(g.screen, g.record));
@@ -61,14 +64,14 @@ function App() {
     <AppContext.Provider value={app}>
       <div className={`app${window.fre.mac ? ' mac' : ''}`}>
         <House screen={screen} waiting={home?.waiting ?? NONE} waking={waking} go={go} />
-        <main ref={work} key={screen}>
+        <main ref={work} key={touring ? 'tour' : screen}>
           {error && <p className="notice">{error}</p>}
           {screen === 'today' && <Today />}
           {screen === 'people' && <People record={record} />}
           {screen === 'listings' && <Listings record={record} />}
           {screen === 'deals' && <Deals record={record} />}
           {screen === 'sides' && <Sides record={record} />}
-          {screen === 'settings' && <Settings />}
+          {screen === 'settings' && (touring ? <Tutorial leave={() => go('settings')} /> : <Settings />)}
         </main>
         <div className="toast-area" role="status" aria-live="polite">{toast && <div key={toast.n} className={`toast${toast.bad ? ' bad' : ''}`}><span>{toast.text}</span>{toast.bad && <button type="button" onClick={() => setToast(null)}>OK</button>}</div>}</div>
       </div>

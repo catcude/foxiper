@@ -29,8 +29,8 @@ export function useCall<K extends keyof WindowApi>(name: K, ...arg: Arg<K>) {
   return { data, error, reload: load };
 }
 
-export interface App { go(screen: Screen, record?: number | null): void; say(message: string, tone?: 'ok' | 'bad'): void }
-export const AppContext = createContext<App>({ go() {}, say() {} });
+export interface App { tour(): void; go(screen: Screen, record?: number | null): void; say(message: string, tone?: 'ok' | 'bad'): void }
+export const AppContext = createContext<App>({ tour() {}, go() {}, say() {} });
 export const useApp = () => useContext(AppContext);
 
 /** Runs an action from a button: tracks whether it's busy and says what went wrong. */

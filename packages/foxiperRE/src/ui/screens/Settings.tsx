@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import type { Answer, Settings as S } from '../../core/types.ts';
 import { Button, Check, Field } from '../components/bits.tsx';
-import { call, showDay, today, useAction, useCall } from '../lib.tsx';
+import { call, showDay, today, useAction, useApp, useCall } from '../lib.tsx';
 import { Inline } from './People.tsx';
 
 export function Settings() {
   const { data: s } = useCall('settings'), { data: model, reload } = useCall('modelStatus'), { data: backups } = useCall('backups'), { data: vault } = useCall('protection');
-  const { busy, run } = useAction(), [asking, setAsking] = useState<string | null>(null);
+  const { tour } = useApp(), { busy, run } = useAction(), [asking, setAsking] = useState<string | null>(null);
   if (!s) return <div className="page" aria-busy="true" />;
   const save = (p: Partial<S>) => run('save', () => call('saveSettings', p), 'Saved.');
   const text = (k: 'agentName' | 'licensedName' | 'teamName' | 'phone' | 'email' | 'website' | 'mailAddress' | 'mlsName' | 'modelName' | 'modelUrl', label: string, hint?: string, placeholder?: string) => <Inline label={label} value={s[k]} hint={hint} placeholder={placeholder} save={v => save({ [k]: v })} />;
   return (
     <div className="page">
       <h1 tabIndex={-1}>Settings</h1>
+      <div className="row wrap tour-door"><Button onClick={tour}>Show me around</Button><span className="hint">A one-minute tour of the house. It uses made-up people and leaves your records alone.</span></div>
       <section>
         <h2>Your license</h2>
         <Inline label="Broker’s name" value={s.brokerName} hint="Exactly as registered with TREC. Copy it from your license record, including LLC or Limited." save={v => save({ brokerName: v })} />

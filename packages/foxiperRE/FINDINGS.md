@@ -69,6 +69,10 @@ One of Foxiper's own tests, `test_commands.js`, fails on Fridays with or without
 
 **Checklists** were written for this app and name no legal deadline. Her broker hasn't seen them.
 
+**Two Applications folders.** `install.sh` used to prefer `/Applications`, while Foxiper's button opens the copy in the home Applications folder first, so an update could have left the button on an old app. The records of her install don't say which folder was used. The installer now updates the copy that exists, and says so if there are two. Checked with stand-ins for five starting points.
+
+**The tour** is a page inside Settings. It makes no calls, so it can't read or change records, and Foxiper's `open_app` can't open it.
+
 ### Not tested
 
 - **Nothing here has run on a Mac.** It was tested on Linux, including a packaged build. `install.sh` ran against a made-up release 1 install, with stand-ins for the Mac commands.

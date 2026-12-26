@@ -94,24 +94,21 @@ Use made-up people.
 17. Fill in a blank contract form with made-up details, once in Preview and once through your e-signature service, and add both. Check that typed values show up in the clauses.
 18. Quit Ollama and add a contract. Every date should still be listed, and **Add a date by hand** should work.
 19. Confirm a date, quit the app, open it, and check Today.
+20. Settings, **Show me around**. Watch the tour through once, then turn on Reduce Motion in System Settings and check that each step waits.
 
 If something fails, write down which number and what it said. Leave out names, notes and tokens. If Foxiper is broken, take the button out as described under Remove.
 
 ## Update
 
-Press **Back up now** in Settings first. Then run `./install.sh` in the new version's folder. The app now also lives in `catcude/foxiper`, under `packages/foxiperRE`, so a fresh copy is the simplest way and leaves other folders alone:
+Paste this into Codex with Luna:
 
-```
-git clone --single-branch --branch claude/deals-buyers-sellers https://github.com/catcude/foxiper.git ~/foxiper-deals
-cd ~/foxiper-deals/packages/foxiperRE
-./install.sh
-```
+> If ~/foxiper-update doesn't exist, clone https://github.com/catcude/foxiper.git there. Then follow AGENTS.md in that folder to update Foxiper Real Estate.
+
+`AGENTS.md`, at the top of the `catcude/foxiper` repo, holds the steps, and they work by hand in Terminal too. Press **Back up now** in Settings first. The update uses its own folder, `~/foxiper-update`, so other checkouts and any changes in them are left alone.
+
+`install.sh` updates the copy of the app that is already there. It looks in the home Applications folder first, then `/Applications`, which is the order Foxiper's button uses. If a second copy exists, it says where and leaves it alone.
 
 Records are outside the app, so replacing it leaves them alone. `install.sh` also copies them to `before-install` first. The database upgrades itself on first open, and after that an older version of the app can't open it. To go back, put the old app and the copied `desk.db` back from `before-install`. Check that a person she knows is still there.
-
-### Prompt for Codex with Luna
-
-> Update an app that is already written and tested. Don't read or edit the source. Ask me whether I pressed "Back up now" in Foxiper Real Estate's Settings, and wait for my yes. Then run: git clone --single-branch --branch claude/deals-buyers-sellers https://github.com/catcude/foxiper.git ~/foxiper-deals && cd ~/foxiper-deals/packages/foxiperRE && ./install.sh   It needs the internet, my Applications folder and Keychain, so ask me to approve running it outside your sandbox. It prints little, so wait. If it ends with DONE, show me its "note" lines and stop. If it says STOP, do only what its "do" line says and run ./install.sh once more. If it stops again, show me those lines and stop.
 
 ## Remove
 

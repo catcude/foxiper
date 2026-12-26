@@ -26,12 +26,25 @@ export function skyNow(d = new Date()): 'dawn' | 'day' | 'dusk' | 'night' {
 export function House({ screen, waiting, waking, go }: { screen: Screen; waiting: Waiting; waking: boolean; go(s: Screen): void }) {
   const [sky, setSky] = useState(skyNow);
   useEffect(() => { const t = setInterval(() => setSky(skyNow()), 60_000); return () => clearInterval(t); }, []);
-  const lit = (r: Screen) => (waiting[r] ? 'room lit' : 'room');
   return (
     <nav className={`house-panel${waking ? ' waking' : ''}`} data-sky={sky} aria-label="Rooms">
       <div className="orb" /><div className="cloud c1" /><div className="cloud c2" />
       <div className="ground" />
       <div className="house">
+        <HouseArt waiting={waiting} />
+
+        <Walker screen={screen} />
+        {ROOMS.map(r => <RoomButton key={r.id} id={r.id} label={r.label} here={screen === r.id} n={waiting[r.id]} go={go} />)}
+        <RoomButton id="settings" label="Settings" here={screen === 'settings'} n={waiting.settings} go={go} />
+      </div>
+    </nav>
+  );
+}
+
+/** The drawing alone, with no buttons. The tutorial uses it too. */
+export function HouseArt({ waiting }: { waiting: Waiting }) {
+  const lit = (r: Screen) => (waiting[r] ? 'room lit' : 'room');
+  return (
         <svg viewBox="0 0 400 640" aria-hidden="true" focusable="false">
           {/* Trees and chimney */}
           <g className="tree"><path d="M18 560v-52" /><circle cx="18" cy="492" r="26" /><circle cx="2" cy="508" r="18" /></g>
@@ -99,12 +112,6 @@ export function House({ screen, waiting, waking, go }: { screen: Screen; waiting
           <text className="sign-text" x="77" y="602" textAnchor="middle">Foxiper</text><text className="sign-text" x="77" y="613" textAnchor="middle">Real Estate</text>
           <g className={waiting.settings ? 'mailbox up' : 'mailbox'}><path className="post" d="M343 594h7v40h-7z" /><path className="box-body" d="M322 596v-16c0-8 5-12 12-12h28c7 0 12 4 12 12v16z" /><path className="box-line" d="M346 596v-16c0-8-5-12-12-12" /><path className="flag" d="M364 584v-24h12v8h-9v16z" /></g>
         </svg>
-
-        <Walker screen={screen} />
-        {ROOMS.map(r => <RoomButton key={r.id} id={r.id} label={r.label} here={screen === r.id} n={waiting[r.id]} go={go} />)}
-        <RoomButton id="settings" label="Settings" here={screen === 'settings'} n={waiting.settings} go={go} />
-      </div>
-    </nav>
   );
 }
 

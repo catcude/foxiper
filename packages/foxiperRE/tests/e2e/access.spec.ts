@@ -2,8 +2,9 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { launch, type Running } from './launch.ts';
 
-const ROOMS = ['Today', 'People', 'Groups', 'Listings', 'Deals', 'Deal details', 'New deal', 'Buyers', 'Sellers', 'Settings'];
-const INSIDE: Record<string, string> = { Groups: 'People', 'Deal details': 'Deals', 'New deal': 'Deals', Sellers: 'Buyers' };
+const ROOMS = ['Today', 'People', 'Groups', 'Listings', 'Deals', 'Deal details', 'New deal', 'Buyers', 'Sellers', 'Settings', 'Tour', 'Tour, Deals', 'Tour, last'];
+const INSIDE: Record<string, string> = { Groups: 'People', 'Deal details': 'Deals', 'New deal': 'Deals', Sellers: 'Buyers', Tour: 'Settings', 'Tour, Deals': 'Settings', 'Tour, last': 'Settings' };
+const tour = async (p: Page, step?: RegExp) => { await p.getByRole('button', { name: 'Show me around' }).click(); if (step) await p.getByRole('button', { name: step }).click(); };
 /** Screens behind a room's front page: every fold open, a date being changed, a checklist being edited. */
 const unfold = (p: Page) => p.evaluate(() => document.querySelectorAll('main details').forEach(d => { (d as HTMLDetailsElement).open = true; }));
 const OPEN: Record<string, (p: Page) => Promise<unknown>> = {
@@ -13,12 +14,14 @@ const OPEN: Record<string, (p: Page) => Promise<unknown>> = {
   Buyers: async p => { await p.getByRole('button', { name: 'Buyers', exact: true }).click(); await p.getByRole('button', { name: 'Add notes for 9 Birch Ln' }).click(); },
   Sellers: async p => { await p.getByRole('button', { name: 'Sellers', exact: true }).click(); await p.getByRole('button', { name: /^June Park/ }).click(); await p.getByText('Offers side by side').waitFor(); await unfold(p); },
 };
+Object.assign(OPEN, { Tour: (p: Page) => tour(p), 'Tour, Deals': (p: Page) => tour(p, /^Step 6/), 'Tour, last': (p: Page) => tour(p, /^Step 8/) });
 const size = (r: Running, w: number, h: number) => r.app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0]!.setContentSize(w!, h!), [w, h]);
 
 for (const colorScheme of ['light', 'dark'] as const) test(`every room passes the accessibility scan, ${colorScheme}`, async () => {
+  test.setTimeout(120_000);                                                // every screen, at three widths
   const r = await launch({ sample: true }), p = r.page, found: string[] = [];
   await p.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-  for (const width of [1280, 900]) {
+  for (const width of [1280, 1024, 900]) {
     await size(r, width, 840);
     for (const name of ROOMS) {
       await p.getByRole('navigation').getByRole('button', { name: new RegExp(`^${INSIDE[name] ?? name}`) }).click();

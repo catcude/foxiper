@@ -1,5 +1,7 @@
 # Your house, in one page
 
+For a one-minute tour, open Settings and press **Show me around**.
+
 Press **Real Estate** in Foxiper. A yellow room has something waiting for you. No yellow, nothing waiting.
 
 **After anything happens,** type it in *What happened?* on Today. Messy is fine, and so is dictation. Fix the cards you get, then press **Save these**. Nothing is saved before that.
