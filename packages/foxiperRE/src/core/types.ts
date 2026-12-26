@@ -39,6 +39,8 @@ export type ListingStatus = 'prep' | 'active' | 'pending' | 'closed' | 'withdraw
 export interface Listing {
   id: number; propertyId: number; status: ListingStatus; otherBroker: string; otherBrokerPermission: boolean;
   agreementEnd: string | null; closingDate: string | null;
+  /** The person in People this home belongs to. */
+  sellerId: number | null;
 }
 export interface PropertyDetail extends Property { facts: Fact[]; listing: Listing }
 

@@ -15,3 +15,7 @@ export const CopySchema = z.object({
   sentences: z.array(z.object({ text: z.string().min(2).max(400), fact_ids: z.array(z.number().int()) })).min(2).max(20),
 });
 export const ReviewSchema = z.object({ concerns: z.array(z.object({ quote: z.string().max(300), reason: z.string().max(300), suggestion: z.string().max(300) })).max(8) });
+/** No field for a date, a number, a page or a clause: the model has no way to supply one. */
+export const PassageSchema = z.object({ items: z.array(z.object({ id: z.number().int(), type: z.enum(['deadline', 'event', 'neither']), label: z.string().max(90) })).max(12) });
+export const PartiesSchema = z.object({ seller: z.string().max(160), buyer: z.string().max(160), address: z.string().max(160) });
+export const PointsSchema = z.object({ points: z.array(z.string().min(5).max(320)).min(1).max(6) });

@@ -86,6 +86,12 @@ export function exportCsv(store: Store, dir: string): string[] {
     tasks: 'SELECT t.id, t.title, t.due, t.kind, c.name AS contact, t.side, t.done_at FROM tasks t LEFT JOIN contacts c ON c.id = t.contact_id',
     property_facts: 'SELECT p.address, p.city, p.zip, f.label, f.value, f.source, f.verified FROM properties p LEFT JOIN facts f ON f.property_id = p.id',
     drafts: 'SELECT id, type, purpose, subject, body, status, approved_by, approved_at, sent_at FROM drafts',
+    deal_dates: `SELECT d.name AS deal, d.side, d.status AS deal_status, x.label, x.date, x.time, x.counting_rule, x.days, x.direction, x.trigger_event AS counts_from, x.contract_page, x.clause, x.confirmed_at, x.done_at FROM deadlines x JOIN deals d ON d.id = x.deal_id WHERE x.state = 'open'`,
+    deal_parties: 'SELECT d.name AS deal, p.role, p.name, p.page, p.confirmed_at FROM deal_parties p JOIN deals d ON d.id = p.deal_id',
+    buyer_needs: 'SELECT c.name AS contact, n.kind, n.need, n.stated_at FROM buyer_needs n JOIN contacts c ON c.id = n.contact_id',
+    showings: `SELECT CASE WHEN s.property_id IS NULL THEN 'buyer' ELSE 'seller' END AS side, c.name AS contact, coalesce(nullif(s.address, ''), p.address) AS address, s.date, s.time, s.shown_by, s.status, s.liked, s.concerns, s.feedback, s.verdict FROM showings s LEFT JOIN contacts c ON c.id = s.contact_id LEFT JOIN properties p ON p.id = s.property_id`,
+    offers: `SELECT CASE WHEN o.property_id IS NULL THEN 'buyer' ELSE 'seller' END AS side, c.name AS contact, coalesce(nullif(o.address, ''), p.address) AS address, o.label, o.date, o.answer_by, o.status, o.price, o.costs, o.terms, o.notes FROM offers o LEFT JOIN contacts c ON c.id = o.contact_id LEFT JOIN properties p ON p.id = o.property_id`,
+    checklists: `SELECT l.kind, coalesce(d.name, p.address, c.name, o.address) AS about, i.text, i.done_at FROM checklist_items i JOIN checklists l ON l.id = i.checklist_id LEFT JOIN deals d ON d.id = l.deal_id LEFT JOIN properties p ON p.id = l.property_id LEFT JOIN contacts c ON c.id = l.contact_id LEFT JOIN offers o ON o.id = l.offer_id ORDER BY l.id, i.position`,
   };
   return Object.entries(tables).map(([name, sql]) => {
     const st = store.db.prepare(sql);
