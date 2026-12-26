@@ -46,9 +46,12 @@ const MONTH = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|Jul
 const YEAR = '20 ?\\d{2}(?!\\d)';
 const DATES = new RegExp([
   `\\b${MONTH}\\.? \\d{1,2}(?:st|nd|rd|th)?\\b(?!\\d)(?:\\s?,?\\s?${YEAR})?`, `\\b\\d{1,2}(?:st|nd|rd|th)? day of ${MONTH}\\b(?:\\s?,?\\s?${YEAR})?`,
-  '\\b\\d{1,2}/\\d{1,2}/(?:\\d{4}|\\d{2})\\b', '\\b\\d{1,2}-\\d{1,2}-20\\d{2}\\b', '\\b20\\d{2}-\\d{2}-\\d{2}\\b',
+  `\\b\\d{1,2} ${MONTH},? ${YEAR}`, '\\b\\d{1,2}/\\d{1,2}/(?:\\d{4}|\\d{2})\\b', '\\b\\d{1,2}-\\d{1,2}-20\\d{2}\\b', '\\b20\\d{2}-\\d{2}-\\d{2}\\b',
 ].join('|'), 'g');
 const COUNTS = new RegExp(`\\b(\\d{1,3}|${WORD})(?:\\s*\\(\\s*(\\d{1,3})\\s*\\))?[ -]*(?:full |consecutive )?(business|calendar|working)?[ -]*(hour|day|week|month)s?\\b(?!\\s+of\\s+${MONTH})`, 'gi');
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
+/** "The tenth day after" is the same count as "ten days after". */
+const NTH = new RegExp(`\\b(\\d{1,3}(?=st|nd|rd|th)|${ORDINALS.join('|')}|twentieth|thirtieth)(?:st|nd|rd|th)?(?:\\s*\\(\\s*(\\d{1,3})(?:st|nd|rd|th)?\\s*\\))? (business |calendar |working )?day\\b(?=\\s+(?:after|before|following|from|prior))`, 'gi');
 const BLANK_COUNT = /\b(?:within|for|than|least)\s+(?:_[_ ]*)?(?:\(\s*_*\s*\)\s*)?(?:(?:business|calendar|working) )?(?:days|hours)\b/gi;
 const BLANK_DATE = /\b(?:on or before|no later than|not later than|until|by|on)\s+(?:_[_ ]*)?,?\s*(?:_[_ ]*)?20\s?_*(?=\s*(?:[,.;(]|or\b|$))|\bthe\s+(?:_[_ ]*)?day of[\s_,]*20\s?_*(?=\s*[(.,]|\s*$)/gi;
 const ABBR = /(?:\b(?:a\.m|p\.m|no|st|inc|ltd|co|jr|sr|dr|mr|mrs|ms|etc|ave|rd|ln|tx))$/i;
@@ -86,7 +89,7 @@ export function findPassages(pages: string[]): Passage[] {
       out.push({
         page: n + 1, clause, words, at, ...rest, time,
         // Two dates in one clause, and only she can say which one rules.
-        caution: [rest.caution, /\bwhichever\b/i.test(clause) ? 'The clause says "whichever", so another date in it may be the one that counts. Read it all.' : ''].filter(Boolean).join(' '),
+        caution: [rest.caution, /\bwhichever\b|\b(?:earlier|later) of\b/i.test(clause) ? 'This clause weighs one date against another, so a different one may be the one that counts. Read it all.' : ''].filter(Boolean).join(' '),
         direction: /before|prior/i.test(link?.[1] ?? '') ? 'before' : 'after', trigger: link?.[2]?.trim() ?? '',
         known: rest.rule !== 'fixed' ? null : signed ? 'effective' : closing ? 'closing' : null,
       });
@@ -100,6 +103,10 @@ export function findPassages(pages: string[]): Passage[] {
       const unit = m[4]!.toLowerCase(), written = wordNumber(m[1]!), figure = m[2] ? +m[2] : written;
       const odd = written !== figure ? `The contract says both "${m[1]}" and "${m[2]}". Ask which is right.` : unit === 'hour' ? 'This is counted in hours. Work out the day yourself.' : unit === 'month' ? 'This is counted in months. Work out the day yourself.' : '';
       add(m.index, m[0].trim(), { rule: /business|working/i.test(m[3] ?? '') ? 'business' : 'calendar', date: null, days: odd ? null : figure * (unit === 'week' ? 7 : 1), caution: odd });
+    }
+    for (const m of t.matchAll(NTH)) {
+      const w = m[1]!.toLowerCase(), n = /^\d/.test(w) ? +w : w === 'twentieth' ? 20 : w === 'thirtieth' ? 30 : ORDINALS.indexOf(w) + 1, odd = m[2] && +m[2] !== n ? `The contract says both "${m[1]}" and "${m[2]}". Ask which is right.` : '';
+      add(m.index, m[0].trim(), { rule: /business|working/i.test(m[3] ?? '') ? 'business' : 'calendar', date: null, days: odd ? null : n, caution: odd });
     }
     for (const m of t.matchAll(BLANK_COUNT)) add(m.index, m[0].trim(), { rule: /business|working/i.test(m[0]) ? 'business' : 'calendar', date: null, days: null, caution: 'The number is blank in the contract.' });
   });

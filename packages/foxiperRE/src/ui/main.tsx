@@ -9,10 +9,11 @@ import { createRoot } from 'react-dom/client';
 import type { Screen } from '../core/types.ts';
 import { House, ROOMS, type Waiting } from './house/House.tsx';
 import { AppContext, call, reduceMotion, useCall, type App as AppApi, type Go } from './lib.tsx';
-import { Later } from './screens/Later.tsx';
+import { Deals } from './screens/Deals.tsx';
 import { Listings } from './screens/Listings.tsx';
 import { People } from './screens/People.tsx';
 import { Settings } from './screens/Settings.tsx';
+import { Sides } from './screens/Sides.tsx';
 import { Today } from './screens/Today.tsx';
 
 const NONE: Waiting = { today: 0, people: 0, listings: 0, deals: 0, sides: 0, settings: 0 };
@@ -65,7 +66,8 @@ function App() {
           {screen === 'today' && <Today />}
           {screen === 'people' && <People record={record} />}
           {screen === 'listings' && <Listings record={record} />}
-          {(screen === 'deals' || screen === 'sides') && <Later which={screen} />}
+          {screen === 'deals' && <Deals record={record} />}
+          {screen === 'sides' && <Sides record={record} />}
           {screen === 'settings' && <Settings />}
         </main>
         <div className="toast-area" role="status" aria-live="polite">{toast && <div key={toast.n} className={`toast${toast.bad ? ' bad' : ''}`}><span>{toast.text}</span>{toast.bad && <button type="button" onClick={() => setToast(null)}>OK</button>}</div>}</div>

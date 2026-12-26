@@ -6,7 +6,7 @@ import { digits } from './gate/text.ts';
 import type { Model } from './model/adapter.ts';
 import { FollowUpSchema, PointsSchema } from './model/schemas.ts';
 import { SKILLS } from './model/skills.ts';
-import { COSTS, offerMath, parseMoney, type OfferMath } from './money.ts';
+import { COSTS, offerMath, parseMoney, tidyMoney, type OfferMath } from './money.ts';
 import type { Store } from './store.ts';
 import { UserError, type DraftView } from './types.ts';
 
@@ -115,10 +115,9 @@ export class Sides {
       const r = this.s.one('SELECT * FROM offers WHERE id = ?', id);
       if (!r) throw new UserError('That offer is gone.', 'not_found');
       const old = this.offer(r), rows = COSTS[old.propertyId ? 'seller' : 'buyer'];
-      if (a.price !== undefined) parseMoney(a.price);
-      const costs = a.costs && Object.fromEntries(rows.flatMap(c => { const v = (a.costs![c.key] ?? old.costs[c.key] ?? '').trim(); parseMoney(v, c.percent); return v ? [[c.key, v]] : []; }));
+      const costs = a.costs && Object.fromEntries(rows.flatMap(c => { const v = tidyMoney(a.costs![c.key] ?? old.costs[c.key] ?? '', c.percent); return v ? [[c.key, v]] : []; }));
       const terms = a.terms && Object.fromEntries(TERMS.flatMap(k => { const v = (a.terms![k] ?? old.terms[k] ?? '').trim(); return v ? [[k, v]] : []; }));
-      this.s.patch('offers', id, { ...a, costs, terms, price: a.price?.trim(), date: a.date === '' ? null : a.date, answerBy: a.answerBy === '' ? null : a.answerBy }, { address: 'address', label: 'label', date: 'date', answerBy: 'answer_by', status: 'status', price: 'price', costs: 'costs', terms: 'terms', notes: 'notes' });
+      this.s.patch('offers', id, { ...a, costs, terms, price: a.price === undefined ? undefined : tidyMoney(a.price), date: a.date === '' ? null : a.date, answerBy: a.answerBy === '' ? null : a.answerBy }, { address: 'address', label: 'label', date: 'date', answerBy: 'answer_by', status: 'status', price: 'price', costs: 'costs', terms: 'terms', notes: 'notes' });
       return id;
     });
   }
@@ -133,11 +132,10 @@ export class Sides {
     this.s.getContact(contactId);
     this.s.guard(p.place, p.reasons, p.points, ...Object.values(p.answers ?? {}));
     if (p.meetDate) this.s.day(p.meetDate, 'The appointment date');
-    if (p.price) parseMoney(p.price);
     const bad = [p.reasons, p.points].flatMap(t => (t ? fairHousing(t).blocks : []))[0];
     if (bad) throw new UserError(`"${bad.quote}": ${bad.message} ${bad.fix}`, 'fair_housing');
     this.s.tx(() => {
-      const next = { ...this.plan(contactId), ...p, answers: { ...this.plan(contactId).answers, ...p.answers } };
+      const next = { ...this.plan(contactId), ...p, ...(p.price === undefined ? {} : { price: tidyMoney(p.price) }), answers: { ...this.plan(contactId).answers, ...p.answers } };
       this.s.run('INSERT OR IGNORE INTO seller_plans (contact_id) VALUES (?)', contactId);
       this.s.run('UPDATE seller_plans SET meet_date = ?, meet_time = ?, place = ?, answers = ?, price = ?, reasons = ?, points = ? WHERE contact_id = ?', next.meetDate || null, next.meetTime, next.place, JSON.stringify(next.answers), next.price, next.reasons, next.points, contactId);
     });
@@ -188,9 +186,12 @@ export class Sides {
       WHERE o.status IN ('${WAITING.join("','")}') AND o.answer_by IS NOT NULL AND o.answer_by <= ? ORDER BY o.answer_by`, until).map(r => ({
         kind: 'offer' as const, id: r.id as number, contactId: (r.property_id ? r.seller_id : r.contact_id) as number | null, date: r.answer_by as string, time: '', label: `Offer needs an answer, ${r.address || r.p_address}`, who: (r.property_id ? r.label : r.c_name) as string | null,
       }));
-    return [...showings, ...offers].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+    const meetings = s.all(`SELECT m.*, c.name FROM seller_plans m JOIN contacts c ON c.id = m.contact_id WHERE m.meet_date IS NOT NULL AND m.meet_date >= ? AND m.meet_date <= ?`, today, until).map(r => ({
+      kind: 'meeting' as const, id: r.contact_id as number, contactId: r.contact_id as number | null, date: r.meet_date as string, time: r.meet_time as string, label: 'Listing appointment', who: r.name as string | null,
+    }));
+    return [...showings, ...offers, ...meetings].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
   }
-  /** Lights the room: a showing today, one that needs notes, or an offer to answer by tomorrow. */
+  /** Lights the room: a showing or appointment today, a showing that needs notes, or an offer to answer by tomorrow. */
   waiting(): number {
     const today = this.s.today();
     return this.upcoming(addDays(today, 1)).filter(x => x.kind === 'offer' || x.date <= today).length;

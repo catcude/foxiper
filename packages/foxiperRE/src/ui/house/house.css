@@ -27,9 +27,9 @@
 .shade { fill: #7e949a; transition: fill 400ms; } .cabinet { fill: #6f8f96; } .lines { stroke: #17313a70; stroke-width: 1.5; fill: none; }
 .person { fill: #7b9a9c; } .sofa { fill: var(--cloth); } .sofa-line { fill: none; stroke: #0003; stroke-width: 1.5; } .rug { fill: #c9775b; }
 .camera { fill: #24373f; } .lens { fill: #8fc4cf; stroke: #0e1d24; stroke-width: 2; } .mini-roof { fill: var(--roof); } .mini-house { fill: #cfe6f5; } .mini-door { fill: var(--cloth); }
-.sheet { fill: #f3f3ec; stroke: #17313a2e; } .sheet-line { fill: none; stroke: #17313a26; stroke-width: 1.6; stroke-linecap: round; }
+.cal-top { fill: var(--cloth); } .cal-day { fill: #e8702a; } .binder { stroke: #0002; } .b1 { fill: #c9775b; } .b2 { fill: var(--cloth); } .b3 { fill: #f0b84b; } .pen { fill: #24373f; }
 .door { fill: var(--cloth); stroke: var(--trim); stroke-width: 4; } .door-line { fill: none; stroke: #0004; stroke-width: 1.5; } .knob { fill: #f0b84b; }
-.box { fill: #c99a6a; stroke: #0002; } .tape { fill: #e6c79f; }
+.keys circle, .keys path { fill: none; stroke: #b98a12; stroke-width: 2; stroke-linecap: round; } .mat { fill: #c9775b; }
 .post { fill: #fff; stroke: #17313a40; } .sign { fill: #1f6f6b; } .sign-text { font: 700 8.6px var(--display); fill: #fff; }
 .box-body { fill: #35606a; } .box-line { fill: none; stroke: #0004; stroke-width: 1.6; } .flag { fill: #7e949a; transform-box: fill-box; transform-origin: 0 100%; transform: rotate(90deg); transition: transform 300ms, fill 300ms; }
 .mailbox.up .flag { transform: none; fill: #ffc94a; }

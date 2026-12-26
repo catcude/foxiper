@@ -27,6 +27,9 @@ export function parseMoney(text: string, percent = false): { cents: number } | {
 }
 export const dollars = (cents: number) => `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 100).toLocaleString('en-US', cents % 100 ? { minimumFractionDigits: 2 } : { maximumFractionDigits: 0 })}`;
 
+/** How an amount is kept and shown: "$5,000" or "3%". */
+export function tidyMoney(text: string, percent = false): string { const v = parseMoney(text, percent); return !v ? '' : 'pct' in v ? `${v.pct}%` : dollars(v.cents); }
+
 export interface OfferMath { price: string | null; rows: { key: string; label: string; amount: string | null }[]; total: string | null; totalCents: number | null; unknown: string[] }
 /** Seller: price less every known cost. Buyer: the cash the known costs add up to. Unknown rows are named, not assumed. */
 export function offerMath(side: OfferSide, price: string, costs: Record<string, string>): OfferMath {

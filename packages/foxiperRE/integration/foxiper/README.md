@@ -20,7 +20,7 @@ It refuses to run if Foxiper's model address isn't on this Mac.
 | Tool | Body | Result |
 |---|---|---|
 | `open_app` | `screen`, `record` | Opens the window |
-| `get_today` | none | Tasks, people to contact, drafts waiting, listing ids |
+| `get_today` | none | Tasks, people to contact, dates she confirmed, drafts waiting, listing ids |
 | `add_note` | `text`, `contact_id` | A suggestion she confirms on Today |
 | `find_contact` | `name` | Up to five ids, names and roles |
 | `draft_follow_up` | `contact_id`, `goal`, `channel` | A draft waiting for approval |

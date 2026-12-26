@@ -1,8 +1,18 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { launch, type Running } from './launch.ts';
 
-const ROOMS = ['Today', 'People', 'Groups', 'Listings', 'Deals', 'Buyers', 'Settings'];
+const ROOMS = ['Today', 'People', 'Groups', 'Listings', 'Deals', 'Deal details', 'New deal', 'Buyers', 'Sellers', 'Settings'];
+const INSIDE: Record<string, string> = { Groups: 'People', 'Deal details': 'Deals', 'New deal': 'Deals', Sellers: 'Buyers' };
+/** Screens behind a room's front page: every fold open, a date being changed, a checklist being edited. */
+const unfold = (p: Page) => p.evaluate(() => document.querySelectorAll('main details').forEach(d => { (d as HTMLDetailsElement).open = true; }));
+const OPEN: Record<string, (p: Page) => Promise<unknown>> = {
+  Deals: p => p.getByRole('heading', { name: /^To check/ }).waitFor(),
+  'Deal details': async p => { await p.getByRole('button', { name: /^Object to the title/ }).click(); await p.getByRole('button', { name: 'Change Option period ends' }).click(); await p.getByRole('button', { name: /^Edit list/ }).click(); await unfold(p); },
+  'New deal': p => p.getByRole('button', { name: 'Add a deal' }).click(),
+  Buyers: async p => { await p.getByRole('button', { name: 'Buyers', exact: true }).click(); await p.getByRole('button', { name: 'Add notes for 9 Birch Ln' }).click(); },
+  Sellers: async p => { await p.getByRole('button', { name: 'Sellers', exact: true }).click(); await p.getByRole('button', { name: /^June Park/ }).click(); await p.getByText('Offers side by side').waitFor(); await unfold(p); },
+};
 const size = (r: Running, w: number, h: number) => r.app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0]!.setContentSize(w!, h!), [w, h]);
 
 for (const colorScheme of ['light', 'dark'] as const) test(`every room passes the accessibility scan, ${colorScheme}`, async () => {
@@ -11,7 +21,8 @@ for (const colorScheme of ['light', 'dark'] as const) test(`every room passes th
   for (const width of [1280, 900]) {
     await size(r, width, 840);
     for (const name of ROOMS) {
-      await p.getByRole('navigation').getByRole('button', { name: new RegExp(`^${name === 'Groups' ? 'People' : name}`) }).click();
+      await p.getByRole('navigation').getByRole('button', { name: new RegExp(`^${INSIDE[name] ?? name}`) }).click();
+      await OPEN[name]?.(p);
       if (name === 'Groups') { await p.getByRole('button', { name: 'Groups', exact: true }).click(); await p.getByRole('button', { name: /^Renters/ }).click(); await p.getByRole('button', { name: /Record permission for/ }).click(); }
       if (name === 'People') await p.getByRole('button', { name: 'Everyone', exact: true }).click();
       if (name === 'People') await p.getByRole('button', { name: /Theo Okafor/ }).click();
@@ -20,6 +31,7 @@ for (const colorScheme of ['light', 'dark'] as const) test(`every room passes th
       found.push(...violations.flatMap(v => v.nodes.map(n => `${name} ${width}: ${v.id} ${n.target} ${n.failureSummary?.split('\n')[1]?.trim()}`)));
       const wide = await p.evaluate(() => [...document.querySelectorAll('main, body')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.tagName));
       if (wide.length) found.push(`${name} ${width}: scrolls sideways`);
+      if (name === 'New deal') await p.keyboard.press('Escape');
     }
   }
   expect(found).toEqual([]);

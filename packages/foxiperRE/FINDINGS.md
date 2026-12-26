@@ -54,3 +54,25 @@ Asked what she liked in Buffini's CRM, she named relationships, letters, drop-by
 Still open: what Unlock MLS says about AI. Until that is answered in writing, no MLS records go into the app.
 
 One of Foxiper's own tests, `test_commands.js`, fails on Fridays with or without the patch. It expects "tomorrow" to come before "Friday".
+
+## Deals and Buyers & Sellers, 26 December 2026
+
+**Built from** `catcude/foxiper`, where the app now lives under `packages/foxiperRE`. Compared with `JFeelgoodOfficial/foxiperRE` (`c76ed7e`), two files had changed on her Mac: `install.sh` fetches Electron itself when npm skips it, and `INSTALL.md` records a real install. Both are kept.
+
+**Who does what.** Code finds every date and day count in a contract, with its page and clause. The model only says which are deadlines and gives them a short name, so it can't supply a date, a number, a page or a clause. Whatever it passes over is listed under **Other dates I found**.
+
+**What is kept from a contract:** names, dates, the clauses around them, the file's name, and which pages couldn't be read. Not the PDF and not the page text. Social Security numbers, bank details and marital status are masked before the model or the database sees a page. The masking is a pattern list and can miss unusual wording.
+
+**Counting.** The day after the trigger is day 1. She picks calendar or business days, and whether a date moves off a weekend. The app states no Texas rule. A search summary suggested that weekend and holiday wording differs between versions of the TREC resale form (the forms themselves weren't read), so the app shows her the contract's own sentence and asks. It knows no holidays; she enters them for each deal.
+
+**Loan payoff** is left out of the seller's figure, because the app doesn't keep loan details. The figure says so.
+
+**Checklists** were written for this app and name no legal deadline. Her broker hasn't seen them.
+
+### Not tested
+
+- **Nothing here has run on a Mac.** It was tested on Linux, including a packaged build. `install.sh` ran against a made-up release 1 install, with stand-ins for the Mac commands.
+- **No real model has read a contract.** Tests use a stand-in for Ollama. How well `qwen3:8b` sorts deadlines, and how long it takes, is unknown.
+- **No official TREC form has been read.** TREC's site couldn't be reached from here. Tests use made-up contracts written as PDFs, with typed form fields, blanks and a scanned page.
+- Scans aren't read at all. A scanned page is reported, and she reads it herself.
+- A deadline with no date or number in it, such as "promptly" or "before the inspection", isn't found.

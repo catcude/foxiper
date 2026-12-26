@@ -103,7 +103,7 @@ async function main() {
     },
     showDataFolder: () => { void shell.openPath(dataDir); },
     protection: () => os.diskProtection(),
-    sample: dev ? () => loadSample(store) : null,
+    sample: dev ? () => loadSample(desk) : null,
   });
   ipcMain.handle('call', async (e, name: string, arg: unknown) => {
     if (!win || e.sender !== win.webContents || e.senderFrame !== win.webContents.mainFrame || !Object.hasOwn(api, name)) return { error: 'Not allowed.' };

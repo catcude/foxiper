@@ -46,7 +46,7 @@ test('offers sit side by side, and an answer due tomorrow lights the room', () =
   s.saveOffer({ propertyId: home, label: 'Priya’s buyer', price: '410,000' });
   expect(s.waiting()).toBe(1); expect(m.desk.dates()[0]).toMatchObject({ kind: 'offer', open: { record: seller } });
   s.saveOffer({ id: a, costs: { title: '2,000' } }); const [x, y] = s.offers({ propertyId: home });
-  expect(x!.costs).toEqual({ listing: '3%', title: '2,000' }); expect(x!.math.total).toBe('$386,000'); expect(y!.math.unknown).toHaveLength(8);
+  expect(x!.costs).toEqual({ listing: '3%', title: '$2,000' }); expect(x!.math.total).toBe('$386,000'); expect(y!.math.unknown).toHaveLength(8);
   expect(() => s.saveOffer({ id: a, price: 'lots' })).toThrow(); s.saveOffer({ id: a, status: 'declined' }); expect(s.waiting()).toBe(0);
 });
 test('the weekly update uses only recorded feedback and waits at the gate', async () => {

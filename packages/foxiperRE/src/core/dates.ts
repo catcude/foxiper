@@ -111,6 +111,6 @@ export function contractDate(words: string): string | null {
   if (m) return make(m[3]!, +m[1]!, m[2]!);
   m = new RegExp(`^(${names}|sept)\\.? (\\d{1,2})(?:st|nd|rd|th)?[, ]+(\\d{2} ?\\d{2})$`).exec(s);
   if (m) return make(m[3]!, month(m[1]!), m[2]!);
-  m = new RegExp(`^(\\d{1,2})(?:st|nd|rd|th)? day of (${names}|sept)[, ]+(\\d{2} ?\\d{2})$`).exec(s);
+  m = new RegExp(`^(\\d{1,2})(?:st|nd|rd|th)? (?:day of )?(${names}|sept)[, ]+(\\d{2} ?\\d{2})$`).exec(s);
   return m ? make(m[3]!, month(m[2]!), m[1]!) : null;
 }

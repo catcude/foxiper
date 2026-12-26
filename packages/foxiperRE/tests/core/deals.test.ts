@@ -54,6 +54,9 @@ test('odd counts and blanks are left for her, with the reason', () => {
   expect(one('Closing is on or before ________, 20__, or later.')).toMatchObject({ date: null, caution: expect.stringContaining('blank') });
   expect(one('EXECUTED the ____ day of ________, 20__ (Effective Date).')).toMatchObject({ known: 'effective', date: null });
   expect(one('Due in 2 weeks.')).toMatchObject({ days: 14 });
+  expect(one('Notice is due on the tenth day after the Effective Date.')).toMatchObject({ days: 10, trigger: 'Effective Date' }); expect(one('It ends on the 3rd business day before closing.')).toMatchObject({ days: 3, rule: 'business', direction: 'before' });
+  expect(one('Signed on 22 January 2027.')).toMatchObject({ date: '2027-01-22' });
+  expect(one('Buyer objects by the earlier of closing or 10 days after receipt.').caution).toMatch(/Read it all/);
 });
 test('private details in a contract never reach the model or the database', async () => {
   await add();

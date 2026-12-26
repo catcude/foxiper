@@ -90,12 +90,28 @@ Use made-up people.
 13. Make a backup, delete a made-up person, restore, and check they are back.
 14. Make a group with two test addresses of your own. Approve a group email and press **Open in email**. Check that both addresses land in Bcc and the whole text arrives.
 15. Export one contact as a vCard from the Contacts app and import it.
+16. In Deals, add a made-up contract PDF with Ollama running. Time it. Compare every date with the PDF, then look at **Other dates I found**. Note anything missing from both.
+17. Fill in a blank contract form with made-up details, once in Preview and once through your e-signature service, and add both. Check that typed values show up in the clauses.
+18. Quit Ollama and add a contract. Every date should still be listed, and **Add a date by hand** should work.
+19. Confirm a date, quit the app, open it, and check Today.
 
 If something fails, write down which number and what it said. Leave out names, notes and tokens. If Foxiper is broken, take the button out as described under Remove.
 
 ## Update
 
-Press **Back up now** in Settings. Then, in `~/foxiper-realestate`: `git pull`, `./install.sh`. Records are outside the app, so replacing it leaves them alone. The database upgrades itself on first open. Check that a person she knows is still there.
+Press **Back up now** in Settings first. Then run `./install.sh` in the new version's folder. The app now also lives in `catcude/foxiper`, under `packages/foxiperRE`, so a fresh copy is the simplest way and leaves other folders alone:
+
+```
+git clone --single-branch --branch claude/deals-buyers-sellers https://github.com/catcude/foxiper.git ~/foxiper-deals
+cd ~/foxiper-deals/packages/foxiperRE
+./install.sh
+```
+
+Records are outside the app, so replacing it leaves them alone. `install.sh` also copies them to `before-install` first. The database upgrades itself on first open, and after that an older version of the app can't open it. To go back, put the old app and the copied `desk.db` back from `before-install`. Check that a person she knows is still there.
+
+### Prompt for Codex with Luna
+
+> Update an app that is already written and tested. Don't read or edit the source. Ask me whether I pressed "Back up now" in Foxiper Real Estate's Settings, and wait for my yes. Then run: git clone --single-branch --branch claude/deals-buyers-sellers https://github.com/catcude/foxiper.git ~/foxiper-deals && cd ~/foxiper-deals/packages/foxiperRE && ./install.sh   It needs the internet, my Applications folder and Keychain, so ask me to approve running it outside your sandbox. It prints little, so wait. If it ends with DONE, show me its "note" lines and stop. If it says STOP, do only what its "do" line says and run ./install.sh once more. If it stops again, show me those lines and stop.
 
 ## Remove
 
